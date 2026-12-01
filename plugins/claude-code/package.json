@@ -79,5 +79,5 @@
     "url": "git+https://github.com/louisje/context-mode.git"
   },
   "type": "module",
-  "version": "2.2.4"
+  "version": "2.2.4-patch0"
 }

@@ -16,7 +16,7 @@ test('fork workflow is manual, repository and tag guarded, GitHub Packages only'
   assert.ok(yml.includes("github.repository == 'louisje/context-mode'"));
   assert.ok(yml.includes('refs/tags/v${VERSION}^{commit}'));
   assert.ok(yml.includes('check-npm-tarball.mjs release-out'));
-  assert.deepEqual(yml.match(/run: npm publish[^\n]*/g), ['run: npm publish --registry=https://npm.pkg.github.com']);
+  assert.deepEqual(yml.match(/run: npm publish[^\n]*/g), ['run: npm publish --registry=https://npm.pkg.github.com --tag latest']);
   assert.equal(existsSync(new URL('../.github/workflows/release.yml', import.meta.url)), false);
 });
 

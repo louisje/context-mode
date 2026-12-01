@@ -34,6 +34,6 @@ jobs:
       - run: node scripts/release/check-npm-tarball.mjs release-out
       - name: Publish
         working-directory: release-out
-        run: npm publish --registry=https://npm.pkg.github.com
+        run: npm publish --registry=https://npm.pkg.github.com --tag latest
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
