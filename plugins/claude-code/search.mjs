@@ -5,7 +5,7 @@ import { basename as basename3 } from "node:path";
 
 // src/core/contracts/constants.ts
 var SERVER_KEY = "context-mode";
-var TOOL_ORDER = Object.freeze(["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_upgrade", "ctx_purge"]);
+var TOOL_ORDER = Object.freeze(["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_purge"]);
 function prefixToolNames(text, prefix) {
   if (prefix === "") return text;
   let out = text;
@@ -171,7 +171,7 @@ var SQLITE_NOTADB_CODE = 26;
 var HOOK_TIMEOUT_MS = 5e3;
 var IN_PROCESS_TIMEOUT_MS = 0;
 var PROJECT_KEY_HEX_LEN = 16;
-var SCHEMA_VERSION = 7;
+var SCHEMA_VERSION = 8;
 var PROJECTS_DIR_NAME = "projects";
 var DB_FILE_NAME = "context.db";
 var GIT_DIR_NAME = ".git";
@@ -483,13 +483,13 @@ var UPGRADE_HOST_COMMAND = Object.freeze({
   gemini: "gemini extensions update context-mode",
   qwen: "qwen extensions update context-mode",
   pi: "pi update --extensions",
-  omp: "omp plugin upgrade context-mode",
+  omp: "omp plugin upgrade @louisje/context-mode",
   // ADR-0026 decision 4: OMP native update
   opencode: "opencode plugin update",
-  "copilot-cli": "npm i -g context-mode && context-mode setup --agents copilot-cli",
-  vscode: "npm i -g context-mode && context-mode setup --agents vscode",
-  kiro: "npm i -g context-mode && context-mode setup --agents kiro",
-  zcode: "npm i -g context-mode && context-mode setup --agents zcode"
+  "copilot-cli": "npm i -g @louisje/context-mode && context-mode setup --agents copilot-cli",
+  vscode: "npm i -g @louisje/context-mode && context-mode setup --agents vscode",
+  kiro: "npm i -g @louisje/context-mode && context-mode setup --agents kiro",
+  zcode: "npm i -g @louisje/context-mode && context-mode setup --agents zcode"
 });
 var V1_SCRIPT_NAMES = Object.freeze([
   "afteragentresponse.mjs",
@@ -517,7 +517,6 @@ var V1_CODEX_SCRIPT_NAMES = Object.freeze([
   "stop.mjs"
 ]);
 var V1_CACHE_HEAL_EXTS = Object.freeze([".mjs", ".sh"]);
-var V1_PI_PACKAGE = "npm:context-mode";
 var CLAUDE_CONFIG_DIR_ENV = "CLAUDE_CONFIG_DIR";
 var CODEX_HOME_ENV = "CODEX_HOME";
 var COPILOT_HOME_ENV = "COPILOT_HOME";
@@ -532,10 +531,11 @@ var KIRO_AGENT_FILE = Object.freeze(["agents", "default.json"]);
 var KIRO_STEERING_FILE = Object.freeze(["steering", "KIRO.md"]);
 var PI_AGENT_DIR = "agent";
 var OPENCODE_CONFIG_FILES = Object.freeze(["opencode.jsonc", "opencode.json"]);
-var OPENCODE_NPM_SPEC_PREFIX = `${SERVER_KEY}@`;
+var FORK_NPM_PACKAGE = "@louisje/context-mode";
+var OPENCODE_NPM_SPEC_PREFIX = `${FORK_NPM_PACKAGE}@`;
 var NPM_VERSION_SEP = "@";
 var OPENCODE_NPM_LATEST = `${OPENCODE_NPM_SPEC_PREFIX}latest`;
-var PI_NPM_LATEST = `${V1_PI_PACKAGE}${NPM_VERSION_SEP}latest`;
+var PI_NPM_LATEST = `npm:${FORK_NPM_PACKAGE}${NPM_VERSION_SEP}latest`;
 var V1_DATA_ROOT_ENTRIES = Object.freeze(["content", "platform.json"]);
 var PI_ROLE = "custom";
 var PI_AGENT_DIR_ENV = "PI_CODING_AGENT_DIR";
@@ -557,8 +557,8 @@ var V1_REASON = Object.freeze({
   kiroSteering: "old context-mode Kiro steering doc .kiro/steering/KIRO.md: manual review, report only, never removed",
   piNpm: "old context-mode Pi package npm:context-mode",
   opencodePlugin: "old context-mode OpenCode plugin spec context-mode",
-  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: ctx_upgrade replaces it with npm:context-mode@latest",
-  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: ctx_upgrade replaces it with context-mode@latest",
+  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: replace it manually with npm:@louisje/context-mode",
+  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: replace it manually with @louisje/context-mode",
   zcodeHook: "old context-mode ZCode hook entry: command contains context-mode hook",
   dataDir: "old context-mode data dir <agent home>/context-mode/",
   dataDirShared: "old context-mode data dir ~/.gemini/context-mode/: delete only after a prompt (Antigravity shares it)",
@@ -605,7 +605,7 @@ var DOCTOR_NOTE_PREFIXES = Object.freeze([
   DOCTOR_URL_LINE,
   DOCTOR_RULES_LINE
 ]);
-var ISSUE_REPO_SLUG = "mksglu/context-mode";
+var ISSUE_REPO_SLUG = "louisje/context-mode";
 var ISSUE_FORM_FILE = "agent-report.yml";
 var ISSUE_GUIDE_URL = `https://github.com/${ISSUE_REPO_SLUG}/blob/main/.github/AGENT_ISSUE.md`;
 var ISSUE_AGENT_RULES = Object.freeze([
@@ -644,18 +644,18 @@ var DOCTOR_ENV_NAMES = Object.freeze([
 var DOCTOR_PATH_TOOLS = Object.freeze(["node", "git", "sh"]);
 var DOCTOR_SECRET_WORDS = Object.freeze(["token", "secret", "password", "apikey", "api_key", "authorization", "bearer"]);
 var NATIVE_INSTALL = Object.freeze({
-  "claude-code": ["claude plugin marketplace add mksglu/context-mode", "claude plugin install context-mode@context-mode"],
-  codex: ["codex plugin marketplace add mksglu/context-mode", "codex plugin add context-mode@context-mode"],
-  gemini: ["gemini extensions install https://github.com/mksglu/context-mode"],
-  qwen: ["qwen extensions install https://github.com/mksglu/context-mode:context-mode"],
-  opencode: ["opencode plugin add context-mode"],
-  pi: ["pi install npm:context-mode"],
-  omp: ["omp plugin install context-mode"],
+  "claude-code": ["claude plugin marketplace add louisje/context-mode", "claude plugin install context-mode@context-mode"],
+  codex: ["codex plugin marketplace add louisje/context-mode", "codex plugin add context-mode@context-mode"],
+  gemini: ["gemini extensions install https://github.com/louisje/context-mode"],
+  qwen: ["qwen extensions install https://github.com/louisje/context-mode:context-mode"],
+  opencode: ["opencode plugin add @louisje/context-mode"],
+  pi: ["pi install npm:@louisje/context-mode"],
+  omp: ["omp plugin install @louisje/context-mode"],
   // ADR-0026 decision 4: OMP native install
-  "copilot-cli": ["npm i -g context-mode", "context-mode setup --agents copilot-cli"],
-  vscode: ["npm i -g context-mode", "context-mode setup --agents vscode"],
-  kiro: ["npm i -g context-mode", "context-mode setup --agents kiro"],
-  zcode: ["zcode plugins marketplace add mksglu/context-mode", "zcode plugins install context-mode@context-mode"]
+  "copilot-cli": ["npm i -g @louisje/context-mode", "context-mode setup --agents copilot-cli"],
+  vscode: ["npm i -g @louisje/context-mode", "context-mode setup --agents vscode"],
+  kiro: ["npm i -g @louisje/context-mode", "context-mode setup --agents kiro"],
+  zcode: ["zcode plugins marketplace add louisje/context-mode", "zcode plugins install context-mode@context-mode"]
 });
 var ISSUE_FORM_URL = `https://github.com/${ISSUE_REPO_SLUG}/issues/new?template=${ISSUE_FORM_FILE}`;
 
@@ -815,8 +815,9 @@ function encodeClaudeShape(ev, d, hasReplace2) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return out({ additionalContext: d.text });
+    case "ask":
     case "deny":
-      return out({ permissionDecision: "deny", permissionDecisionReason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason });
+      return out({ permissionDecision: d.kind, permissionDecisionReason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason });
     case "replace":
       return hasReplace2 && ev.event === "PostToolUse" ? out({ updatedToolOutput: replaceShape(ev, d.output) }) : { stdout: "", exitCode: 0 };
   }
@@ -1010,6 +1011,8 @@ function encode3(ev, d, _extra) {
     case "hint":
       if (!HINT_EVENTS.includes(ev.event)) return EMPTY2;
       return { stdout: JSON.stringify({ hookSpecificOutput: { additionalContext: d.text } }), exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (!DENY_EVENTS.includes(ev.event)) return EMPTY2;
       return { stdout: JSON.stringify({ decision: "deny", reason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason }), exitCode: 0 };
@@ -1141,6 +1144,8 @@ function encode5(ev, d, _extra) {
       return EMPTY3;
     case "hint":
       return ev.event === "PostToolUse" ? EMPTY3 : { stdout: JSON.stringify({ additionalContext: d.text }), exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return EMPTY3;
       return {
@@ -1339,6 +1344,8 @@ function encode7(ev, d, _extra) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: d.text, exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       return { stdout: "", stderr: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
     case "replace":
@@ -1416,6 +1423,8 @@ function stdoutFor(ev, d) {
   switch (d?.kind) {
     case "hint":
       return { stdout: ev.event === "SessionStart" ? d.text : "", exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return { stdout: "", exitCode: 0 };
       return { stdout: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
@@ -1490,6 +1499,8 @@ function encode10(ev, d, _extra) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: ev.event === "SessionStart" ? d.text : "", exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return { stdout: "", exitCode: 0 };
       return { stdout: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
@@ -1757,11 +1768,11 @@ var ERROR_TEXT = Object.freeze({
   SCHEMA_STALE: "context.db schema is version <found>, expected <want>. Fix: run ctx_doctor.",
   NO_GIT_DIR: "No git repository at <path>. Fix: run context-mode inside a git repository.",
   NO_HOME: "Env var <name> is not set. Fix: set <name> to your home directory.",
-  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: run ctx_upgrade.",
+  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: reinstall or run setup manually.",
   // impl/07 §1 Errors
-  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: run ctx_upgrade again.",
+  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: reinstall manually.",
   // impl/07 §6 Errors
-  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and re-run ctx_upgrade."
+  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and run setup manually."
   // impl/07 §2 Errors
 });
 function formatError(code, vars) {
@@ -1916,6 +1927,13 @@ UPDATE sources SET unit_lo = g.lo, unit_hi = g.hi
   FROM (SELECT source_id, MIN(rowid) AS lo, MAX(rowid) AS hi FROM line_units GROUP BY source_id) AS g
   WHERE g.source_id = sources.id;
 `;
+var DDL_V8 = `
+CREATE TABLE fetched_articles (source_id INTEGER PRIMARY KEY, origin TEXT NOT NULL, url TEXT NOT NULL, document TEXT NOT NULL);
+CREATE INDEX idx_fetched_articles_origin ON fetched_articles(origin);
+CREATE TRIGGER fetched_articles_delete AFTER DELETE ON sources BEGIN
+  DELETE FROM fetched_articles WHERE source_id = OLD.id;
+END;
+`;
 var MIGRATIONS = [
   { version: 1, sql: DDL },
   { version: 2, sql: DDL_V2 },
@@ -1923,7 +1941,8 @@ var MIGRATIONS = [
   { version: 4, sql: DDL_V4 },
   { version: 5, sql: DDL_V5 },
   { version: 6, sql: DDL_V6 },
-  { version: 7, sql: DDL_V7 }
+  { version: 7, sql: DDL_V7 },
+  { version: 8, sql: DDL_V8 }
 ];
 function applyMigrations(db, fromVersion) {
   if (fromVersion === SCHEMA_VERSION2) return;
@@ -5546,7 +5565,6 @@ var TOOL_DESCRIPTIONS = Object.freeze({
   ctx_resume: "Example: `ctx_resume({})`. Required: none.\nReturns a summary of up to 2 KB for this session: the last task and user request, files changed, open errors, and search terms for ctx_search. A large row is shown as a pointer line instead of its full text; call `ctx_resume(seq: N)` with that line's number to read the full row. Call it with no `seq` to get the state block on demand. Use it after the conversation was compacted or resumed, before you repeat earlier work.",
   ctx_stats: "Example: `ctx_stats({})`. Required: none.\nReports the bytes context-mode kept out of the chat: a text report (bars, per tool, per agent) and a Markdown table. Show the text block to the user unchanged, in a code block. Use it when the user asks what it saved.",
   ctx_doctor: "Example: `ctx_doctor({})`. Required: none.\nChecks this context-mode install and reports a table with one row per check: version, Node and node:sqlite, host config and hooks for this agent, MCP connection, project and worktree, database health, index contents, and hook timing. Each failed row names its cause, the fix and a docs link. Use it when the user asks whether context-mode works, or after a context-mode error. Run each Fix first, then call ctx_doctor again. If a FAIL stays, show the user the report file it names (it holds paths and environment details) and ask before you run the printed gh issue command.\n",
-  ctx_upgrade: "Example: `ctx_upgrade({})`. Required: none.\nUpdates context-mode to the latest release for this agent and rewrites only context-mode's own entries in the host config. User entries and user settings such as hook timeouts are kept, and old entries are erased. Returns a table of what changed and whether a restart is needed. Use it only when the user asks to update context-mode.",
   ctx_purge: 'Example: `ctx_purge({source:"old-docs"})`. Required: one of session, source, project.\nDeletes stored data: one session, one indexed source, or everything stored for this project. This cannot be undone. Use it only when the user asks to forget or reset data.'
 });
 var READ_DENY_TEMPLATE = 'context-mode: {size}-byte file, over the one-read limit. Run ctx_execute(language, code, file="{path}") and print only the answer.';
@@ -5700,6 +5718,7 @@ var EXE_SUFFIX = ".exe";
 var COMMAND_STARTS = ";&|(`\n\r";
 var ALLOW = Object.freeze({ kind: "allow" });
 var deny = (reason) => ({ kind: "deny", reason });
+var advisory = (reason) => ({ kind: "deny", reason, advisory: true });
 var str = (v) => typeof v === "string" ? v : void 0;
 var present = (v) => v !== void 0 && v !== null;
 var has = (list2, v) => list2.includes(v);
@@ -5818,7 +5837,7 @@ function neverDenied(url) {
 }
 function webFetch(input, row) {
   const url = str(input.url) ?? "";
-  return neverDenied(url) ? ALLOW : deny(denyMessage("webfetch", url, row));
+  return neverDenied(url) ? ALLOW : advisory(denyMessage("webfetch", url, row));
 }
 function bash(ev, row, input, rules, root) {
   const cmd = str(input.command) ?? "";
@@ -5832,7 +5851,7 @@ function bash(ev, row, input, rules, root) {
   if (!hasReplace(row) || isSubagentCall(ev)) {
     for (const c of cmds) {
       const kind = denyKind(c);
-      if (kind !== null) return deny(denyMessage(kind, cmd, row, str(input.description)));
+      if (kind !== null) return advisory(denyMessage(kind, cmd, row, str(input.description)));
     }
   }
   return shellDump(ev, cmds, row, root) ?? psShellDump(ev, cmd, row, root) ?? ALLOW;

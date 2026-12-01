@@ -11,8 +11,8 @@ const SETTINGS_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "b
 const SETTINGS_TEXT = readFileSync(SETTINGS_FILE, "utf8");
 export const SETTINGS = JSON.parse(SETTINGS_TEXT);
 
-// `gh api` fills {owner}/{repo} from the checked-out repo (D-M6-B1-1).
-export const PROTECTION_ENDPOINT = "repos/{owner}/{repo}/branches/main/protection";
+// Fork endpoint is explicit; never infer the target from the checkout.
+export const PROTECTION_ENDPOINT = "repos/louisje/context-mode/branches/main/protection";
 
 // The 4 compared fields (§12 step 3): name, value in the settings file, value in the GET reply.
 const FIELDS = [

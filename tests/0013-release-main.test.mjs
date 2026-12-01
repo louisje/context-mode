@@ -191,7 +191,7 @@ describe("ADR-0013: publish.mjs", { concurrency: CONC }, () => {
   const SCRIPT = path.join(REPO, "scripts", "release", "publish.mjs");
   const SRC = "0123456789abcdef0123456789abcdef01234567";
   const ENV = {
-    ...process.env,
+    ...process.env, CM_RELEASE_LOCAL_TEST: "1",
     GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
     GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
   };
@@ -499,7 +499,7 @@ describe("ADR-0013: publish.mjs", { concurrency: CONC }, () => {
       const g = spawnSync(process.execPath, [SCRIPT, "--github-release", "--version", version, "--notes", "n"], { cwd: work, encoding: "utf8", env });
       assert.equal(g.status, 0, g.stderr);
       const argv = readFileSync(path.join(bin, "argv"), "utf8").trim().split(" ");
-      assert.deepEqual(argv.slice(0, 4), ["release", "create", `v${version}`, "--verify-tag"], version);
+      assert.deepEqual(argv.slice(0, 6), ["release", "create", `v${version}`, "--repo", "louisje/context-mode", "--verify-tag"], version);
       assert.equal(argv.includes("--prerelease"), pre, version);
       assert.equal(argv.includes("--latest=false"), pre, version);
       assert.ok(!argv.includes("--latest") && !argv.includes("--latest=true"), version);
@@ -538,7 +538,7 @@ describe("ADR-0013: publish.mjs", { concurrency: CONC }, () => {
     const r = spawnSync(process.execPath, [SCRIPT, "--github-release", "--version", "2.0.0-next.5", "--notes", "n"], { cwd: work, encoding: "utf8", env });
     assert.equal(r.status, 0, r.stderr);
     const argv = readFileSync(path.join(bin, "argv"), "utf8").trim().split(" ");
-    assert.deepEqual(argv.slice(0, -1), "release create v2.0.0-next.5 --verify-tag --prerelease --latest=false --title v2.0.0-next.5 --notes n".split(" "));
+    assert.deepEqual(argv.slice(0, -1), "release create v2.0.0-next.5 --repo louisje/context-mode --verify-tag --prerelease --latest=false --title v2.0.0-next.5 --notes n".split(" "));
     assert.equal(path.basename(argv.at(-1)), "context-mode.tar.gz", "one asset, no platform word in its name");
     assert.equal(existsSync(argv.at(-1)), false, "the temp archive is removed after gh returns");
     const list = spawnSync("tar", ["-tzf", path.join(bin, "asset")], { encoding: "utf8" }).stdout.split("\n").filter((l) => l !== "" && l !== "./");
@@ -592,7 +592,7 @@ describe("ADR-0013: release-next (plan then publish)", { concurrency: CONC }, ()
   const TAG = "v2.0.0-next.1";
   const VERSION = "2.0.0-next.1";
   const ENV = {
-    ...process.env,
+    ...process.env, CM_RELEASE_LOCAL_TEST: "1",
     GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t",
     GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
   };
@@ -682,7 +682,7 @@ describe("ADR-0013: release-next (plan then publish)", { concurrency: CONC }, ()
     const tags = git(bare, "tag", "-l");
     assert.equal(tags, TAG, "no second tag on the remote");
     const argv = readFileSync(path.join(bin, "argv"), "utf8").split("\0").slice(0, -1); // NUL: notes span lines
-    assert.deepEqual(argv, ["release", "create", TAG, "--verify-tag", "--prerelease", "--latest=false",
+    assert.deepEqual(argv, ["release", "create", TAG, "--repo", "louisje/context-mode", "--verify-tag", "--prerelease", "--latest=false",
       "--title", TAG, "--notes", notes, argv.at(-1)]);
     assert.equal(path.basename(argv.at(-1)), "context-mode.tar.gz", "D-R44-GEMINI-ASSET-1");
   });
@@ -734,7 +734,7 @@ describe("ADR-0013: commit-main.mjs", { concurrency: CONC }, () => {
     return { root, bare, work, pkg };
   }
   const run = (fx, version, extra = []) =>
-    spawnSync(process.execPath, [SCRIPT, "--pkg", fx.pkg, "--version", version, "--remote", fx.bare, ...extra], { cwd: fx.work, encoding: "utf8" });
+    spawnSync(process.execPath, [SCRIPT, "--pkg", fx.pkg, "--version", version, "--remote", fx.bare, ...extra], { cwd: fx.work, encoding: "utf8", env: {...process.env, CM_RELEASE_LOCAL_TEST:"1"} });
 
   test("[MAIN-ONLY] commit-main: one release commit on main with the built tree, annotated tag on it, both pushed", (t) => {
     const fx = fixture(t, "2.0.0-next.9");
@@ -834,7 +834,7 @@ describe("ADR-0013: commit-main.mjs", { concurrency: CONC }, () => {
   test("[MAIN-ONLY] commit-main: the release tree on main passes the repo-cleanup gate build/check-removed.mjs (D-REL-MAIN-VERSION-1)", (t) => {
     const fx = fixture(t, "2.0.0", SOURCE_TREE);
     assert.equal(run(fx, "2.0.0").status, 0);
-    const r = spawnSync(process.execPath, [path.join(REPO, "build", "check-removed.mjs")], { cwd: fx.work, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [path.join(REPO, "build", "check-removed.mjs")], { cwd: fx.work, encoding: "utf8", env: {...process.env, CM_RELEASE_LOCAL_TEST:"1"} });
     assert.equal(r.stdout, "check-removed: clean\n");
     assert.equal(r.status, 0);
   });
@@ -845,7 +845,7 @@ describe("ADR-0013: commit-main.mjs", { concurrency: CONC }, () => {
     const good = git(fx.bare, "rev-parse", "refs/heads/main");
     put(fx.pkg, "package.json", { name: "context-mode", version: "2.0.1" });
     assert.equal(run(fx, "2.0.1").status, 0);
-    const r = spawnSync(process.execPath, [SCRIPT, "--rollback-to", good, "--remote", fx.bare], { cwd: fx.work, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [SCRIPT, "--rollback-to", good, "--remote", fx.bare], { cwd: fx.work, encoding: "utf8", env: {...process.env, CM_RELEASE_LOCAL_TEST:"1"} });
     assert.equal(r.status, 0, r.stderr);
     const head = git(fx.bare, "rev-parse", "refs/heads/main");
     assert.notEqual(head, good);
@@ -891,7 +891,7 @@ describe("ADR-0013: branch protection check", { concurrency: CONC }, () => {
   });
 
   test("[M6] branch-protection/endpoint: targets main of the current repo", () => {
-    assert.equal(PROTECTION_ENDPOINT, "repos/{owner}/{repo}/branches/main/protection");
+    assert.equal(PROTECTION_ENDPOINT, "repos/louisje/context-mode/branches/main/protection");
   });
 
   test("[M6] branch-protection/drift-none: a matching live setting has no drift", () => {
@@ -985,7 +985,7 @@ describe("ADR-0013: dev tree version", { concurrency: CONC }, () => {
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  const run = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--repo", dir, ...args], { encoding: "utf8" });
+  const run = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--repo", dir, ...args], { encoding: "utf8", env: {...process.env, CM_RELEASE_LOCAL_TEST:"1"} });
   const put = (dir, rel, obj) => {
     mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     writeFileSync(path.join(dir, rel), JSON.stringify(obj, null, 2) + "\n");
@@ -1127,7 +1127,7 @@ describe("ADR-0013: dev tree version", { concurrency: CONC }, () => {
   });
 
   test("release.yml: a pushed v2.* tag ends with a job that writes the tag version back to v2-design (tag, not main, not release)", () => {
-    const yml = readFileSync(path.join(REPO, ".github", "workflows", "release.yml"), "utf8");
+    const yml = readFileSync(path.join(REPO, "docs", "fork", "upstream-workflows", "release.yml"), "utf8");
     const at = yml.indexOf("\n  dev-version:");
     assert.ok(at > 0, "dev-version job");
     const job = yml.slice(at + 1); // the last job in the file

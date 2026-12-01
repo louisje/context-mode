@@ -7,7 +7,7 @@ Options:
   --list             Print every supported agent and its support level; change nothing
   --dry-run          Show the plan; change nothing
   --remove           Undo every setup run: put each touched file back
-  --repair           Apply again and verify (upgrade runs this)
+  --repair           Apply again and verify
   --print <id>       Print the manual step for one agent, paths filled in; change nothing
   --agents <ids>     Only these agents, comma-separated (ids: context-mode setup --list)
   -y, --yes          Do not ask; apply

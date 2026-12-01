@@ -122,7 +122,7 @@ test("[M6] GP-SETUP/npm-pack-install-setup-twice-remove: the packed npm bin sets
 
   // ---- npm i -g into the temp prefix ----
   sh("npm", ["i", "-g", "--prefix", prefix, "--no-audit", "--no-fund", path.join(packDir, packed.filename)], { env, stdio: "pipe" });
-  const pkgDir = WIN ? path.join(prefix, "node_modules", "context-mode") : path.join(prefix, "lib", "node_modules", "context-mode");
+  const pkgDir = WIN ? path.join(prefix, "node_modules", "@louisje", "context-mode") : path.join(prefix, "lib", "node_modules", "@louisje", "context-mode");
   const installed = walk(pkgDir).sort();
   assert.deepEqual(installed, [...sums.keys(), "SHA256SUMS"].sort(), "installed tree = release tree");
   for (const [rel, h] of sums) assert.equal(sha(path.join(pkgDir, rel)), h, `installed ${rel} hash = SHA256SUMS`);

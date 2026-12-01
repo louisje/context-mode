@@ -213,7 +213,7 @@ process.exit(0);
     }
     assert.ok(r.b.systemPrompt.startsWith(r.a.systemPrompt), "turn 2 keeps the turn 1 prefix");
     assert.deepEqual(r.sent, [], "no message with role user");
-    for (const n of ["ctx_execute", "ctx_search", "ctx_doctor", "ctx_upgrade"]) assert.ok(r.loaded.includes(n), `${n} at load: ${r.loaded}`);
+    for (const n of ["ctx_execute", "ctx_search", "ctx_doctor"]) assert.ok(r.loaded.includes(n), `${n} at load: ${r.loaded}`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

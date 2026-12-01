@@ -24,7 +24,7 @@ describe("ADR-0020 fire matrix: hook channel and skill channel per agent", () =>
 
   const NODE = SETUP_NODE; // D-STABLE-NODE-1: the node setup writes
   const REPO = path.resolve(import.meta.dirname, "..");
-  const SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+  const SKILLS = ["ctx-doctor", "ctx-stats"];
 
   function pkg(root) {
     const dir = path.join(root, "pkg");

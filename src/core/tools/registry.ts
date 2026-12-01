@@ -1,4 +1,4 @@
-// impl/11 §1. The 9 tools in TOOL_ORDER: name, description (src/prompt/tools/<tool>.md, inlined by
+// impl/11 §1. The 8 tools in TOOL_ORDER: name, description (src/prompt/tools/<tool>.md, inlined by
 // build/build.mjs into src/prompt/_generated.ts), zod schema, readOnly, alwaysLoad, handler.
 // Every tool module is built (M5, D-M5-arch-6): schema and handler come from the module (§1 step 1).
 import type { z } from "zod/v4";
@@ -13,7 +13,6 @@ import { ctxPurge } from "./purge.ts";
 import { ctxResume } from "./resume.ts";
 import { ctxSearch } from "./search.ts";
 import { ctxStats } from "./stats.ts";
-import { ctxUpgrade } from "./upgrade.ts";
 
 export type ToolName = (typeof TOOL_ORDER)[number];
 
@@ -45,7 +44,6 @@ const BUILT: Readonly<Record<ToolName, BuiltTool>> = Object.freeze({
   ctx_resume: ctxResume, // D-M4-arch-3: handler (input, ctx), session from ctx.sessionId
   ctx_stats: ctxStats,
   ctx_doctor: ctxDoctor, // D-M5-arch-6
-  ctx_upgrade: ctxUpgrade, // D-M5-arch-6
   ctx_purge: ctxPurge,
 });
 

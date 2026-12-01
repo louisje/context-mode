@@ -2,7 +2,7 @@
 import type { AgentId } from "./agents.js";
 
 export const SERVER_KEY = "context-mode"; // TECH-SPEC §3.8 rule 3
-export const TOOL_ORDER = Object.freeze(["ctx_execute","ctx_batch","ctx_index","ctx_search","ctx_resume","ctx_stats","ctx_doctor","ctx_upgrade","ctx_purge"] as const); // PRD §8, Q3b
+export const TOOL_ORDER = Object.freeze(["ctx_execute","ctx_batch","ctx_index","ctx_search","ctx_resume","ctx_stats","ctx_doctor","ctx_purge"] as const); // PRD §8, Q3b
 /** D-HL-NAMES-1: a fixed hook text with each own tool name as the host calls it (prefix + name), by split/join. */
 export function prefixToolNames(text: string, prefix: string): string {
   if (prefix === "") return text;
@@ -163,7 +163,7 @@ export const MS_PER_DAY = 86400000; // DEVIATIONS D-M1-3: day-to-ms factor for t
 
 // Store (impl/02 §0; DEVIATIONS D-M1-3: impl/00 names NODE_MIN and INDEX_WRITE_CHUNK cover the rest)
 export const PROJECT_KEY_HEX_LEN = 16; // impl/00 A5: first 16 hex chars of sha256(git common dir realpath)
-export const SCHEMA_VERSION = 7; // ADR-0002 decision 2: PRAGMA user_version; 2 = cost dedup index (D-M5-arch-2); 3 = chunks title + porter (D-SEARCH-3); 4 = trigram table + vocab (D-SEARCH-4); 5 = line_units (r3-ledger); 6 = path labels with forward slashes (D-PATH-LABEL-1); 7 = per-source line unit rowid span (D-1401-UNITS-SPAN-1)
+export const SCHEMA_VERSION = 8; // ADR-0002 decision 2: PRAGMA user_version; 2 = cost dedup index (D-M5-arch-2); 3 = chunks title + porter (D-SEARCH-3); 4 = trigram table + vocab (D-SEARCH-4); 5 = line_units (r3-ledger); 6 = path labels with forward slashes (D-PATH-LABEL-1); 7 = per-source line unit rowid span (D-1401-UNITS-SPAN-1)
 export const RETENTION_IDLE_DAYS = 30; // impl/02 A-S1: row-level, age since last access
 export const RETENTION_SIZE_CAP_BYTES = 524288000; // impl/02 A-S2 (Q7b): 500 MB per project
 export const PROJECT_DEAD_IDLE_DAYS = 14; // DECISIONS-r9 V22 (#1024): project-level sweep, dead owner
@@ -565,7 +565,7 @@ export const REPORT_POINTER = `ctx_search({queries:["FAIL","PASS","UNKNOWN"], so
 export function DOCTOR_FAIL_LINE(host: string, check: string, cause: string, command: string): string {
   return `FAIL ${host}: ${check} — ${cause}. Fix: ${command}`; // ADR-0010 per-host FAIL string, impl/07 §4 step 2
 }
-export const DOCTOR_FIX_UPGRADE = "run ctx_upgrade"; // D1, D3, D4, D8 stale schema
+export const DOCTOR_FIX_UPGRADE = "reinstall or run setup manually"; // D1, D3, D4, D8 stale schema
 export const D1_DEV_BUILD_DETAIL = "dev build: source checkout; release builds stamp the sha"; // D-DOCTOR-FIX-1 shorter row; // UNKNOWN: BUNDLE_SHA unset (D-M5-arch-5, D-DOCTOR-ISSUE-1 names the cause)
 export const D1_UPDATE_DETAIL = "update available"; // WARN with the agent's own update command (D-R49-DOCTOR-1339-1; was FAIL in D-M5-arch-5)
 // D-DOCTOR-D1-CAUSE-1: every D1 detail starts with the installed version and the short bundle sha, then names the exact cause.
@@ -823,7 +823,7 @@ export function D5_SLOW_START_DETAIL(ms: number, bare: number, bound: number): s
 export const D5_IN_PROCESS_DETAIL = "native shape ok; hooks run inside the host process, so a tool call pays no node start";
 // D-1323-CODEX-STOP-1 (#1323): the Codex Stop probe (rust-v0.166.0 stop.command.input) failed or wrote a hook-errors.log line.
 export const D5_STOP_DETAIL = "Codex Stop event: the hook did not give an empty or Codex Stop reply, or it logged a hook error";
-export const D5_FIX = "run ctx_upgrade"; // a broken hook entry is a broken install
+export const D5_FIX = "reinstall or run setup manually"; // a broken hook entry is a broken install
 // doctor-db.ts: D8 checks, D9 counts, D10 mode (impl/07 §5).
 export const PRAGMA_INTEGRITY_CHECK = "PRAGMA integrity_check";
 export function D10_DETAIL(mode: string): string { return `enforcement mode: ${mode}`; }
@@ -867,12 +867,12 @@ export const UPGRADE_HOST_COMMAND: Readonly<Record<AgentId, string>> = Object.fr
   gemini: "gemini extensions update context-mode",
   qwen: "qwen extensions update context-mode",
   pi: "pi update --extensions",
-  omp: "omp plugin upgrade context-mode", // ADR-0026 decision 4: OMP native update
+  omp: "omp plugin upgrade @louisje/context-mode", // ADR-0026 decision 4: OMP native update
   opencode: "opencode plugin update",
-  "copilot-cli": "npm i -g context-mode && context-mode setup --agents copilot-cli",
-  vscode: "npm i -g context-mode && context-mode setup --agents vscode",
-  kiro: "npm i -g context-mode && context-mode setup --agents kiro",
-  zcode: "npm i -g context-mode && context-mode setup --agents zcode",
+  "copilot-cli": "npm i -g @louisje/context-mode && context-mode setup --agents copilot-cli",
+  vscode: "npm i -g @louisje/context-mode && context-mode setup --agents vscode",
+  kiro: "npm i -g @louisje/context-mode && context-mode setup --agents kiro",
+  zcode: "npm i -g @louisje/context-mode && context-mode setup --agents zcode",
 });
 // Old install forms, kept so uninstall and doctor still find and remove them (ADR-0011 Pi and OpenCode rows).
 export const PI_GIT_PACKAGE = "git:github.com/mksglu/context-mode@release"; // old Pi git entry (uninstall removes it)
@@ -903,7 +903,7 @@ export const PI_PACKAGE_JSON_FILE = "package.json";
 export const PI_LIST_COMMAND = "pi list"; // D-R38-PI-CMD-1: Pi's own command that lists installed packages
 // ADR-0026 decision 7 (D-OMP-DOCTOR-1): OMP's own plugin verbs and the host-limit info lines of the support matrix.
 export const OMP_LIST_COMMAND = "omp plugin list";
-export const OMP_ENABLE_COMMAND = "omp plugin enable context-mode";
+export const OMP_ENABLE_COMMAND = "omp plugin enable @louisje/context-mode";
 export const OMP_MIN_VERSION = "14.7.0"; // first OMP with systemPrompt: string[] (ADR-0026 decision 15)
 export const OMP_FLOOR_INFO = (v: string): string => `OMP ${v} is older than the tested floor ${OMP_MIN_VERSION}. Update it with: omp update`;
 export const OMP_CONTENT_INFO = "OMP keeps tool output in content; context-mode writes its notes there.";
@@ -960,15 +960,16 @@ export const HOOKS_KEY = "hooks";
 export const STATUS_LINE_KEY = "statusLine";
 export const PI_PACKAGES_KEY = "packages";
 export const OPENCODE_PLUGIN_KEY = "plugin";
-export const OPENCODE_PLUGINS_KEY = "plugins"; // D-OC2-D3-PLUGINS-1: `opencode plugin add context-mode` on OpenCode 2.x writes this key (#1307)
+export const OPENCODE_PLUGINS_KEY = "plugins"; // D-OC2-D3-PLUGINS-1: `opencode plugin add @louisje/context-mode` on OpenCode 2.x writes this key (#1307)
 export const OPENCODE_MCP_COMMAND_FIELD = "command"; // D-R44-OC-D3-1: OpenCode local MCP entry: command is the whole argv array
 export const OPENCODE_PACKAGE_FIELD = "package"; // D-OC2-D3-PLUGINS-1: an object entry {"package": "context-mode@2.0.1"} in the list (#1307)
-export const OPENCODE_NPM_SPEC_PREFIX = `${SERVER_KEY}@`; // D-OC2-D3-PLUGINS-1: the npm spec form "context-mode@2.0.1" / "context-mode@latest"
+export const FORK_NPM_PACKAGE = "@louisje/context-mode";
+export const OPENCODE_NPM_SPEC_PREFIX = `${FORK_NPM_PACKAGE}@`; // D-OC2-D3-PLUGINS-1: the npm spec form "context-mode@2.0.1" / "context-mode@latest"
 export const NPM_VERSION_SEP = "@"; // npm spec "<name>@<version or tag>"
 // D-R44-UPGRADE-NATIVE-1 (#1309, host audit pi-2): the npm entry that replaces an old release-branch entry. The
 // "latest" tag keeps it apart from the bare v1 form, and the agent's own updater follows it to each new release.
 export const OPENCODE_NPM_LATEST = `${OPENCODE_NPM_SPEC_PREFIX}latest`; // "context-mode@latest"
-export const PI_NPM_LATEST = `${V1_PI_PACKAGE}${NPM_VERSION_SEP}latest`; // "npm:context-mode@latest"
+export const PI_NPM_LATEST = `npm:${FORK_NPM_PACKAGE}${NPM_VERSION_SEP}latest`; // "npm:context-mode@latest"
 export const V1_DATA_DIR_NAME = "context-mode"; // <agent home>/context-mode/
 // detectV1 (impl/07 §3; DEVIATIONS D-M5-O2-1..3). v1 wrote only these entries under ~/.context-mode/ (v1 main:
 // "content" dir, "platform.json"); v2 shares the dir (DATA_ROOT), so only these names are v1 content.
@@ -1000,8 +1001,8 @@ export const V1_REASON = Object.freeze({
   kiroSteering: "old context-mode Kiro steering doc .kiro/steering/KIRO.md: manual review, report only, never removed",
   piNpm: "old context-mode Pi package npm:context-mode",
   opencodePlugin: "old context-mode OpenCode plugin spec context-mode",
-  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: ctx_upgrade replaces it with npm:context-mode@latest",
-  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: ctx_upgrade replaces it with context-mode@latest",
+  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: replace it manually with npm:@louisje/context-mode",
+  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: replace it manually with @louisje/context-mode",
   zcodeHook: "old context-mode ZCode hook entry: command contains context-mode hook",
   dataDir: "old context-mode data dir <agent home>/context-mode/",
   dataDirShared: "old context-mode data dir ~/.gemini/context-mode/: delete only after a prompt (Antigravity shares it)",
@@ -1105,7 +1106,7 @@ export const DOCTOR_GH_NEXT = "  --";
 export const DOCTOR_NOTE_PREFIXES: readonly string[] = Object.freeze([
   DOCTOR_ENV_PREFIX, DOCTOR_DOCS_LABEL, DOCTOR_REPORT_LINE, DOCTOR_GH_LINE, DOCTOR_GH_NEXT.trim(), DOCTOR_URL_LINE, DOCTOR_RULES_LINE,
 ]);
-export const ISSUE_REPO_SLUG = "mksglu/context-mode";
+export const ISSUE_REPO_SLUG = "louisje/context-mode";
 export const ISSUE_FORM_FILE = "agent-report.yml"; // .github/ISSUE_TEMPLATE/agent-report.yml
 export const ISSUE_GUIDE_URL = `https://github.com/${ISSUE_REPO_SLUG}/blob/main/.github/AGENT_ISSUE.md`;
 // D-INTAKE-SCORE-1: the numbered rules for the user's agent. AGENT_ISSUE.md and agent-report.yml print them word for
@@ -1138,17 +1139,17 @@ export const DOCTOR_MASK = "<masked>";
 // D-DOCTOR-ISSUE-1: each agent's own native install command (docs/install/<agent>.md, first code block), so the
 // report names the route the user took and the repro script reinstalls the same way (owner rule: native install first).
 export const NATIVE_INSTALL: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  "claude-code": ["claude plugin marketplace add mksglu/context-mode", "claude plugin install context-mode@context-mode"],
-  codex: ["codex plugin marketplace add mksglu/context-mode", "codex plugin add context-mode@context-mode"],
-  gemini: ["gemini extensions install https://github.com/mksglu/context-mode"],
-  qwen: ["qwen extensions install https://github.com/mksglu/context-mode:context-mode"],
-  opencode: ["opencode plugin add context-mode"],
-  pi: ["pi install npm:context-mode"],
-  omp: ["omp plugin install context-mode"], // ADR-0026 decision 4: OMP native install
-  "copilot-cli": ["npm i -g context-mode", "context-mode setup --agents copilot-cli"],
-  vscode: ["npm i -g context-mode", "context-mode setup --agents vscode"],
-  kiro: ["npm i -g context-mode", "context-mode setup --agents kiro"],
-  zcode: ["zcode plugins marketplace add mksglu/context-mode", "zcode plugins install context-mode@context-mode"],
+  "claude-code": ["claude plugin marketplace add louisje/context-mode", "claude plugin install context-mode@context-mode"],
+  codex: ["codex plugin marketplace add louisje/context-mode", "codex plugin add context-mode@context-mode"],
+  gemini: ["gemini extensions install https://github.com/louisje/context-mode"],
+  qwen: ["qwen extensions install https://github.com/louisje/context-mode:context-mode"],
+  opencode: ["opencode plugin add @louisje/context-mode"],
+  pi: ["pi install npm:@louisje/context-mode"],
+  omp: ["omp plugin install @louisje/context-mode"], // ADR-0026 decision 4: OMP native install
+  "copilot-cli": ["npm i -g @louisje/context-mode", "context-mode setup --agents copilot-cli"],
+  vscode: ["npm i -g @louisje/context-mode", "context-mode setup --agents vscode"],
+  kiro: ["npm i -g @louisje/context-mode", "context-mode setup --agents kiro"],
+  zcode: ["zcode plugins marketplace add louisje/context-mode", "zcode plugins install context-mode@context-mode"],
 });
 export const ISSUE_FORM_URL = `https://github.com/${ISSUE_REPO_SLUG}/issues/new?template=${ISSUE_FORM_FILE}`; // + &title=&summary=
 export const DOCTOR_GIT_VERSION_TIMEOUT_MS = 5000; // git --version for the report file only

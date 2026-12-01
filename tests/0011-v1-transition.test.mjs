@@ -555,8 +555,8 @@ describe("ADR-0011: v1 upgrade stop", { concurrency: CONC }, () => {
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     const r = spawnSync(process.execPath, [path.join(REPO, STOP)], { cwd, encoding: "utf8" });
     assert.notEqual(r.status, 0, "the stop must fail the v1 build step");
-    assert.ok(r.stderr.includes("npm i -g context-mode"), r.stderr);
-    assert.ok(r.stderr.includes("https://github.com/mksglu/context-mode/blob/main/docs/install/README.md"), r.stderr);
+    assert.ok(r.stderr.includes("npm i -g @louisje/context-mode --registry=https://npm.pkg.github.com"), r.stderr);
+    assert.ok(r.stderr.includes("https://github.com/louisje/context-mode/blob/main/docs/install/README.md"), r.stderr);
     assert.ok(r.stderr.includes("node build/build.mjs --out release-out"), "contributors get the real build command: " + r.stderr);
     assert.deepEqual(readdirSync(cwd), []);
   });

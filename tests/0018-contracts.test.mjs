@@ -38,8 +38,8 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
       assert.equal(AGENT_IDS.length, 11);
     });
 
-    test("TOOL_ORDER has the 9 tool names in order", () => {
-      assert.deepEqual([...C.TOOL_ORDER], ["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_upgrade", "ctx_purge"]);
+    test("TOOL_ORDER has the 8 tool names in order", () => {
+      assert.deepEqual([...C.TOOL_ORDER], ["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_purge"]);
       assert.ok(Object.isFrozen(C.TOOL_ORDER));
     });
 
@@ -60,7 +60,7 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
         DATA_ROOT: "~/.context-mode", LIVE_MODEL: "claude-sonnet-5", LIVE_EFFORT: "low", LIVE_BUDGET_USD: 0.25,
         LIVE_SKIP_LIMIT: 3, RRF_K: 60, SEARCH_P95_MS: 30, HOOK_TIMEOUT_MS: 5000,
         // store additions (impl/02 §0, DEVIATIONS D-M1-3)
-        PROJECT_KEY_HEX_LEN: 16, SCHEMA_VERSION: 7, // D-1401-UNITS-SPAN-1: v7 = per-source line unit rowid span; D-PATH-LABEL-1: v6 = path labels with forward slashes; r3-ledger: v5 = line_units; D-M5-arch-2: v2 = cost dedup index; D-SEARCH-3: v3 = chunks title + porter; D-SEARCH-4: v4 = trigram table
+        PROJECT_KEY_HEX_LEN: 16, SCHEMA_VERSION: 8, // v8 = fetched article documents; D-1401-UNITS-SPAN-1: v7 = per-source line unit rowid span; D-PATH-LABEL-1: v6 = path labels with forward slashes; r3-ledger: v5 = line_units; D-M5-arch-2: v2 = cost dedup index; D-SEARCH-3: v3 = chunks title + porter; D-SEARCH-4: v4 = trigram table
         RETENTION_IDLE_DAYS: 30, RETENTION_SIZE_CAP_BYTES: 524288000,
         PROJECT_DEAD_IDLE_DAYS: 14, MS_PER_DAY: 86400000,
       };
@@ -129,9 +129,9 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
       NO_GIT_DIR: "No git repository at /repo. Fix: run context-mode inside a git repository.",
       NO_HOME: "Env var HOME is not set. Fix: set HOME to your home directory.",
       // tools-ops additions (impl/07 §1 Errors, §2 Errors, §6 Errors; A-T2)
-      PLUGIN_ROOT_MISSING: "Plugin root for pi not found at /home/u/.context-mode/plugins/pi/current. Fix: run ctx_upgrade.",
-      BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: run ctx_upgrade again.",
-      CONFIG_PARSE_FAILED: "codex config at /home/u/.codex/config.toml did not parse as toml. Fix: fix the syntax error and re-run ctx_upgrade.",
+      PLUGIN_ROOT_MISSING: "Plugin root for pi not found at /home/u/.context-mode/plugins/pi/current. Fix: reinstall or run setup manually.",
+      BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: reinstall manually.",
+      CONFIG_PARSE_FAILED: "codex config at /home/u/.codex/config.toml did not parse as toml. Fix: fix the syntax error and run setup manually.",
     };
 
     test("ERROR_TEXT has exactly the 21 codes, each one line with '. Fix: ' (A-C6, impl/07 A-T2)", () => {
@@ -415,9 +415,9 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
     });
 
     test("[M5] tools-ops error keys are the impl/07 texts (A-T2)", () => {
-      assert.equal(ERROR_TEXT.PLUGIN_ROOT_MISSING, "Plugin root for <agent> not found at <path>. Fix: run ctx_upgrade.");
-      assert.equal(ERROR_TEXT.BUNDLE_HASH_MISMATCH, "Fetched bundle hash does not match SHA256SUMS. Fix: run ctx_upgrade again.");
-      assert.equal(ERROR_TEXT.CONFIG_PARSE_FAILED, "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and re-run ctx_upgrade.");
+      assert.equal(ERROR_TEXT.PLUGIN_ROOT_MISSING, "Plugin root for <agent> not found at <path>. Fix: reinstall or run setup manually.");
+      assert.equal(ERROR_TEXT.BUNDLE_HASH_MISMATCH, "Fetched bundle hash does not match SHA256SUMS. Fix: reinstall manually.");
+      assert.equal(ERROR_TEXT.CONFIG_PARSE_FAILED, "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and run setup manually.");
       const e = new CtxError("CONFIG_PARSE_FAILED", VARS.CONFIG_PARSE_FAILED);
       assert.equal(e.code, "CONFIG_PARSE_FAILED");
       assert.equal(e.toLine(), EXPECTED.CONFIG_PARSE_FAILED);
@@ -481,8 +481,8 @@ describe("ADR-0018: contracts (concurrent)", { concurrency: CONC }, () => {
         assert.equal(typeof cmd, "string", id);
         for (const bad of ["#release", "@release", "@next", "git clone"]) assert.ok(!cmd.includes(bad), `${id}: ${cmd}`);
       }
-      assert.equal(C.OPENCODE_NPM_LATEST, "context-mode@latest");
-      assert.equal(C.PI_NPM_LATEST, "npm:context-mode@latest");
+      assert.equal(C.OPENCODE_NPM_LATEST, "@louisje/context-mode@latest");
+      assert.equal(C.PI_NPM_LATEST, "npm:@louisje/context-mode@latest");
     });
 
     test("[M5] Pi/OpenCode entry ids (impl/12 A21, A28)", () => {

@@ -3,19 +3,20 @@
 ## Install
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents copilot-cli
 ```
 
 Update:
 
 ```sh
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 ```
 
 Check: `context-mode doctor`
 
-Copilot CLI has no install command of its own that takes the package, so setup is the install path here. `npm i -g context-mode` also gives the `context-mode` command for doctor.
+Copilot CLI has no install command of its own that takes the package, so setup is the install path here. `npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 With no terminal (a script or CI), add `--yes`: `context-mode setup --yes --agents copilot-cli`. Without it, setup stops with exit 2.
 
@@ -27,7 +28,7 @@ To do the setup step by hand, run `context-mode setup --print copilot-cli` and f
 
 - Runs `copilot mcp add context-mode`, which writes `~/.copilot/mcp-config.json`.
 - Writes the hooks to `~/.copilot/hooks/context-mode.json`, or `$COPILOT_HOME/hooks/context-mode.json` when COPILOT_HOME is set (sessionStart, userPromptSubmitted, preToolUse, postToolUse).
-- Writes the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` to `~/.copilot/skills/<name>/SKILL.md` (`$COPILOT_HOME/skills/<name>/SKILL.md` when COPILOT_HOME is set).
+- Writes the skills `/ctx-doctor` and `/ctx-stats` to `~/.copilot/skills/<name>/SKILL.md` (`$COPILOT_HOME/skills/<name>/SKILL.md` when COPILOT_HOME is set).
 - Effect: the call runs, then a large result is replaced by a short selection that names `ctx_search` (replace). postToolUse returns `modifiedResult` (D-HA-COPILOT-REPLACE-1).
 - If `~/.copilot/settings.json` lists a context-mode hook in `disabledHooks`, removes that key (asks `copilot --server --stdio` `hooks.discover`); other keys stay. It never changes `disableAllHooks`.
 - Backs up each file first. A failed step is rolled back byte for byte.

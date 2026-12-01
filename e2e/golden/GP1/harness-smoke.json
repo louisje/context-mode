@@ -7,7 +7,6 @@
     "ctx_resume",
     "ctx_stats",
     "ctx_doctor",
-    "ctx_upgrade",
     "ctx_purge"
   ]
 }

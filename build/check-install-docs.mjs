@@ -8,7 +8,7 @@
 // only an agent variable ({env:HOME}, ${extensionPath}, ${CLAUDE_PLUGIN_ROOT}) passes.
 // Shell fences also fail on forms that do not expand as copied: a quoted "~/..." in sh (the shell keeps the ~),
 // $env:USERPROFILE in sh, and ~ or %USERPROFILE% in powershell (Windows PowerShell 5.1 passes them to git/node as is).
-// A fenced `npm i -g context-mode@next` fails: main is the only source and npm latest is v2, so users install the plain name. The default run also checks README.md.
+// A fenced `npm i -g @louisje/context-mode@next` fails: main is the only source and npm latest is v2, so users install the plain name. The default run also checks README.md.
 // Any fenced line with "change this", "your path" or "edit this" fails: the reader must not edit a block.
 // D-INST-4 (npm route): a fenced `context-mode setup|doctor|upgrade` line may use only flags that command has (checkLines);
 // checkPages: README.md names Node 24.15.0, the two-command install and the uninstall command; each agent page names `context-mode setup` (no upgrade section: D-V1OUT-1).
@@ -18,7 +18,7 @@
 // Simple rules (owner 2026-10-25: users never type paths, JSON or scripts), checkSimpleLines over docFiles: a fenced line
 // must not hold `node -e`, `npm root -g`, `$(...)` or a path under a home dir (~/, $HOME, %USERPROFILE%, $env:USERPROFILE,
 // {env:HOME}, /Users/, /home/, C:\Users); a line in a shell or unlabelled fence is at most 100 chars. checkSimplePages: a
-// README names `npm i -g context-mode` and `context-mode setup` as two fenced lines; an agent page <id>.md names
+// README names `npm i -g @louisje/context-mode` and `context-mode setup` as two fenced lines; an agent page <id>.md names
 // `context-mode setup --agents <id>` (or the two lines), `context-mode setup --print <id>` and `context-mode setup --remove --agents <id>`.
 // Usage: node build/check-install-docs.mjs [dir]   (default: docs/install). Prints "PASS|FAIL install-docs <n> files"; exit 1 on FAIL.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -48,8 +48,8 @@ export function checkPages(pages) {
   for (const [name, text] of Object.entries(pages)) {
     if (name === "README.md") {
       if (!text.includes("24.15.0")) bad.push("README.md needs Node 24.15.0");
-      if (!text.includes("npm i -g context-mode && context-mode setup") && !hasTwoLines(text)) bad.push("README.md needs the two-command install");
-      if (!text.includes("context-mode setup --remove && npm rm -g context-mode") && !/^context-mode setup --remove\n(?:[^\n]*\n)*?npm rm -g context-mode$/m.test(fencedLines(text).join("\n"))) bad.push("README.md needs the uninstall command");
+      if (!text.includes("npm i -g @louisje/context-mode && context-mode setup") && !hasTwoLines(text)) bad.push("README.md needs the two-command install");
+      if (!text.includes("context-mode setup --remove && npm rm -g @louisje/context-mode") && !/^context-mode setup --remove\n(?:[^\n]*\n)*?npm rm -g @louisje\/context-mode$/m.test(fencedLines(text).join("\n"))) bad.push("README.md needs the uninstall command");
     } else {
       if (!text.includes("context-mode setup")) bad.push(`${name} needs context-mode setup`);
     }
@@ -121,7 +121,7 @@ function fenced(text) {
   return out;
 }
 const fencedLines = (text) => fenced(text).map((l) => l.line.trim());
-const hasTwoLines = (text) => { const l = fencedLines(text); return l.includes("npm i -g context-mode") && l.includes("context-mode setup"); };
+const hasTwoLines = (text) => { const l = fencedLines(text); return l.includes("npm i -g @louisje/context-mode") && l.includes("context-mode setup"); };
 
 const HOME_PATH = /(^|[^\w])~[\/\\]|\$HOME\b|\$\{HOME\}|%USERPROFILE%|\$env:USERPROFILE|\{env:(HOME|USERPROFILE)\}|\/Users\/|\/home\/|[A-Z]:\\+Users\\/i;
 const SHELL_OR_PLAIN = /^(|sh|bash|zsh|shell|console|powershell|pwsh|ps1|cmd|bat)$/i;
@@ -147,7 +147,7 @@ export function checkSimplePages(pages) {
   const bad = [];
   for (const [name, text] of Object.entries(pages)) {
     const base = path.basename(name);
-    if (base === "README.md") { if (!hasTwoLines(text)) bad.push(`${name} needs the two-command path (npm i -g context-mode, then context-mode setup)`); continue; }
+    if (base === "README.md") { if (!hasTwoLines(text)) bad.push(`${name} needs the two-command path (npm i -g @louisje/context-mode, then context-mode setup)`); continue; }
     const id = base.replace(/\.md$/, "");
     if (!hasTwoLines(text) && !fencedLines(text).includes(`context-mode setup --agents ${id}`)) bad.push(`${name} needs the two-command path or context-mode setup --agents ${id}`);
     if (!text.includes(`context-mode setup --print ${id}`)) bad.push(`${name} needs context-mode setup --print ${id}`);
@@ -185,14 +185,14 @@ export function installSection(text) {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-// D-OC2-NATIVE-CMD-1: OpenCode 2 (@opencode/cli 2.2.5) installs with `opencode plugin add context-mode`, updates with
-// `opencode plugin update` and removes with `opencode plugin remove context-mode`. `opencode plugin context-mode --global`
+// D-OC2-NATIVE-CMD-1: OpenCode 2 (@opencode/cli 2.2.5) installs with `opencode plugin add @louisje/context-mode`, updates with
+// `opencode plugin update` and removes with `opencode plugin remove context-mode`. `opencode plugin @louisje/context-mode --global`
 // is the 1.19 (opencode-ai) form: on 2.x it is 'Unknown subcommand' plus 'Unrecognized flag: --global'. The 1.19 form may only
 // stand on a line that names 1.19. Plain string search, no regex.
-export const OPENCODE2_INSTALL = "opencode plugin add context-mode";
+export const OPENCODE2_INSTALL = "opencode plugin add @louisje/context-mode";
 export const OPENCODE2_UPDATE = "opencode plugin update";
 export const OPENCODE2_REMOVE = "opencode plugin remove context-mode";
-const OPENCODE1_FORM = "opencode plugin context-mode --global";
+const OPENCODE1_FORM = "opencode plugin @louisje/context-mode --global";
 
 /** Every line with the 1.19 form that does not name 1.19, and an opencode install page whose first install line is not the OpenCode 2 command. */
 export function checkOpencodeCommands(pages) {
@@ -219,9 +219,9 @@ export function checkNativePages(pages) {
     const second = blocks[1]?.[0] ?? "";
     if (id === "opencode" && first !== OPENCODE2_INSTALL) bad.push(`${name} first block must be the OpenCode 2 command: ${OPENCODE2_INSTALL}`);
     if (NATIVE_HOSTS.includes(id)) {
-      if (first.startsWith("npm i -g context-mode")) bad.push(`${name} first block is the npm route; a native host opens with its own command`);
+      if (first.startsWith("npm i -g @louisje/context-mode")) bad.push(`${name} first block is the npm route; a native host opens with its own command`);
       if (!UPDATE_WORDS.some((w) => second.includes(w))) bad.push(`${name} needs an update block (the native update command) right after the install block`);
-    } else if (second !== "context-mode upgrade") bad.push(`${name} needs a context-mode upgrade block right after the install block`);
+    } else if (second !== "npm i -g @louisje/context-mode") bad.push(`${name} needs an explicit package update block right after the install block`);
     if (!install.includes(CHECK_LINE)) bad.push(`${name} needs ${CHECK_LINE}`);
   }
   return bad;
@@ -230,7 +230,7 @@ export function checkNativePages(pages) {
 // Trunk on main (merge-day ticket, "Trunk on main"): main holds v2 and is the only source. A user copies the plain
 // command: no release branch ref (claude #release, codex @release, gemini and qwen --ref release), no npm dist-tag @next,
 // and no "Until v2 is on main" or "After v2 is on main" note. No regex: plain string search.
-export const OLD_FORMS = Object.freeze(["mksglu/context-mode#release", "mksglu/context-mode@release", "--ref release", "context-mode@next", "Until v2 is on", "After v2 is on main"]);
+export const OLD_FORMS = Object.freeze(["louisje/context-mode#release", "louisje/context-mode@release", "--ref release", "context-mode@next", "Until v2 is on", "After v2 is on main"]);
 
 /** pages: { relative path: text }. Each line that holds an old release-branch or preview form. */
 export function checkPlainCommands(pages) {

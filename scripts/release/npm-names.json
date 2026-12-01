@@ -1,4 +1,4 @@
 {
-  "main": "context-mode",
+  "main": "@louisje/context-mode",
   "shims": []
 }

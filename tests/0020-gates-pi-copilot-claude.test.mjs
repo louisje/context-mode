@@ -174,7 +174,7 @@ describe("ADR-0020 gates (concurrent blocks)", { concurrency: CONC === true ? 2 
 
     const NODE = SETUP_NODE; // D-STABLE-NODE-1: the node setup writes
     const REPO = path.resolve(import.meta.dirname, "..");
-    const SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+    const SKILLS = ["ctx-doctor", "ctx-stats"];
     const key = (source, event) => createHash("sha256").update(source + "\n" + event).digest("hex");
 
     const STUB = `
@@ -537,13 +537,13 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     // D-HF-OPENCODE-GATE-1: OpenCode 1.19.5 loads every entry of the `plugin` list (config.plugin_origins) and skips an
     // entry whose file is missing without an error, so hooks silently do not run. Two ways our hooks stop or double:
     //  - a stale own path entry (the package moved or was upgraded): the file is gone, the hooks never run;
-    //  - the native entry `context-mode@next` (opencode plugin context-mode@next --global) plus our absolute path: the
+    //  - the native entry `@louisje/context-mode@next` (opencode plugin @louisje/context-mode@next --global) plus our absolute path: the
     //    plugin loads twice and every hook fires twice (two `prompt` rows per message in context.db).
     // Setup keeps exactly one working entry; doctor FAILs hook-registered with a one-line fix when it is not so.
 
 
     const REPO = path.resolve(import.meta.dirname, "..");
-    const SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+    const SKILLS = ["ctx-doctor", "ctx-stats"];
 
     function pkg(root) {
       const dir = path.join(root, "pkg");
@@ -593,26 +593,26 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     const opts = (s) => ({ home: s.home, pkgDir: s.pkgDir, env: s.env, agents: ["opencode"] });
     const registered = (d) => d.agents[0].checks.find((c) => c.name === "hook-registered");
 
-    test("native entry context-mode@next: setup adds no second plugin entry, doctor passes hook-registered", async (t) => {
+    test("native entry @louisje/context-mode@next: setup adds no second plugin entry, doctor passes hook-registered", async (t) => {
       const s = sandbox(t);
-      put(s, { plugin: ["context-mode@next"] });
+      put(s, { plugin: ["@louisje/context-mode@next"] });
       const res = await runSetup({ ...opts(s), runId: "a" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
-      assert.deepEqual(plugins(s), ["context-mode@next"], "one entry: the native one loads the hooks");
+      assert.deepEqual(plugins(s), ["@louisje/context-mode@next"], "one entry: the native one loads the hooks");
       const d = await runDoctor(opts(s));
       assert.equal(registered(d).ok, true, JSON.stringify(registered(d)));
     });
 
     test("native entry plus our path entry (loads twice): doctor FAILs hook-registered, setup drops our path entry only", async (t) => {
       const s = sandbox(t);
-      put(s, { plugin: ["my-own-plugin", "context-mode@next", own(s)] });
+      put(s, { plugin: ["my-own-plugin", "@louisje/context-mode@next", own(s)] });
       const d = await runDoctor(opts(s));
       const c = registered(d);
       assert.equal(c.ok, false, "two entries is a FAIL");
       assert.ok(c.detail.includes("twice") && c.detail.includes("context-mode setup"), c.detail);
       const res = await runSetup({ ...opts(s), runId: "b" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
-      assert.deepEqual(plugins(s), ["my-own-plugin", "context-mode@next"], "user entry and native entry kept");
+      assert.deepEqual(plugins(s), ["my-own-plugin", "@louisje/context-mode@next"], "user entry and native entry kept");
       assert.equal(registered(await runDoctor(opts(s))).ok, true);
     });
 
@@ -647,7 +647,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
       assert.deepEqual(plugins(s), [theirs, own(s)]);
     });
 
-    // D-OC2-NATIVE-CMD-1: `opencode plugin add context-mode@next` (2.x) writes "plugins": [...] (1.19 writes "plugin"). Doctor reads
+    // D-OC2-NATIVE-CMD-1: `opencode plugin add @louisje/context-mode@next` (2.x) writes "plugins": [...] (1.19 writes "plugin"). Doctor reads
     // the host version: on 2.x with no entry its fix line names the native command; the 2.x native key counts as registered.
     const SKIP_SH_OC = { skip: process.platform === "win32" && "fake opencode is an sh script" };
     function fakeOpencode(s, version) {
@@ -682,7 +682,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     test("the OpenCode 2 native entry in the plugins key is registered: doctor passes, setup adds no second entry", SKIP_SH_OC, async (t) => {
       const s = sandbox(t);
       fakeOpencode(s, "opencode v2.2.5");
-      put(s, { plugins: ["context-mode@next"] });
+      put(s, { plugins: ["@louisje/context-mode@next"] });
       const res = await runSetup({ ...opts(s), runId: "g" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
       assert.equal(plugins(s), undefined, "no plugin list written next to the native plugins entry");
@@ -695,11 +695,11 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     test("bare native entry plugins:[\"context-mode\"] (opencode plugin add, 2.x): setup adds no path entry, doctor passes hook-registered (#1344)", SKIP_SH_OC, async (t) => {
       const s = sandbox(t);
       fakeOpencode(s, "opencode v2.2.6");
-      put(s, { plugins: ["context-mode"] });
+      put(s, { plugins: ["@louisje/context-mode"] });
       const res = await runSetup({ ...opts(s), runId: "h" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
       assert.equal(plugins(s), undefined, "no path entry next to the native plugins entry (it would load twice)");
-      assert.deepEqual(JSON.parse(readFileSync(s.file, "utf8")).plugins, ["context-mode"]);
+      assert.deepEqual(JSON.parse(readFileSync(s.file, "utf8")).plugins, ["@louisje/context-mode"]);
       const d = await runDoctor(opts(s));
       assert.equal(d.agents[0].status, "PASS", JSON.stringify(d.agents[0]));
     });
@@ -709,7 +709,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
       fakeOpencode(s, "opencode v2.2.6");
       const jsonc = path.join(path.dirname(s.file), "opencode.jsonc");
       mkdirSync(path.dirname(jsonc), { recursive: true });
-      writeFileSync(jsonc, `{\n  // added by opencode plugin add\n  "plugins": ["context-mode"]\n}\n`);
+      writeFileSync(jsonc, `{\n  // added by opencode plugin add\n  "plugins": ["@louisje/context-mode"]\n}\n`);
       const res = await runSetup({ ...opts(s), runId: "i" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
       const written = [s.file, jsonc].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8"));
@@ -719,7 +719,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     test("our path entry next to a bare native plugins entry loads twice: doctor FAILs hook-registered (#1344)", SKIP_SH_OC, async (t) => {
       const s = sandbox(t);
       fakeOpencode(s, "opencode v2.2.6");
-      put(s, { plugin: [own(s)], plugins: ["context-mode"] });
+      put(s, { plugin: [own(s)], plugins: ["@louisje/context-mode"] });
       const d = await runDoctor(opts(s));
       assert.equal(d.agents[0].status, "FAIL", JSON.stringify(d.agents[0]));
       const c = registered(d);
@@ -729,7 +729,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     test("bare native entry but no MCP entry: the doctor fix line names context-mode setup, not the plugin add the user already ran (#1344)", SKIP_SH_OC, async (t) => {
       const s = sandbox(t);
       fakeOpencode(s, "opencode v2.2.6");
-      put(s, { plugins: ["context-mode"] });
+      put(s, { plugins: ["@louisje/context-mode"] });
       const d = await runDoctor(opts(s));
       assert.equal(d.agents[0].status, "FAIL", JSON.stringify(d.agents[0]));
       assert.ok(!d.agents[0].reason.includes("opencode plugin add"), d.agents[0].reason);
@@ -737,17 +737,17 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     });
 
     // D-R54-OC-PLUGINS-DIR-1 (#1349): OpenCode 2.2.6 loads ~/.config/opencode/plugins/context-mode/index.js
-    // (`export { default } from "context-mode/server";`). Setup then wrote plugin:[<pkgDir>] and OpenCode logged TWO
+    // (`export { default } from "@louisje/context-mode/server";`). Setup then wrote plugin:[<pkgDir>] and OpenCode logged TWO
     // "loading plugin" lines (the dir file and <pkgDir>/opencode/plugin.js): the doctor's own fix made it load twice.
     // The reporter installed the package with `npm i --prefix ~/.config/opencode context-mode`; OpenCode resolves the
     // bare module name from node_modules next to the file or above it.
     function dirPlugin(root, installAt) {
       const f = path.join(root, "plugins", "context-mode", "index.js");
       mkdirSync(path.dirname(f), { recursive: true });
-      writeFileSync(f, 'export { default } from "context-mode/server";\n');
+      writeFileSync(f, 'export { default } from "@louisje/context-mode/server";\n');
       if (installAt) {
-        mkdirSync(path.join(installAt, "node_modules", "context-mode"), { recursive: true });
-        writeFileSync(path.join(installAt, "node_modules", "context-mode", "package.json"), '{ "name": "context-mode" }');
+        mkdirSync(path.join(installAt, "node_modules", "@louisje", "context-mode"), { recursive: true });
+        writeFileSync(path.join(installAt, "node_modules", "@louisje", "context-mode", "package.json"), '{ "name": "context-mode" }');
       }
       return f;
     }
@@ -851,7 +851,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
       const dirFile = dirPlugin(path.dirname(s.file), undefined);
       const d0 = await runDoctor(opts(s));
       assert.equal(d0.agents[0].status, "FAIL", JSON.stringify(d0.agents[0]));
-      assert.ok(d0.agents[0].reason.includes(dirFile) && d0.agents[0].reason.includes("node_modules/context-mode"), d0.agents[0].reason);
+      assert.ok(d0.agents[0].reason.includes(dirFile) && d0.agents[0].reason.includes("node_modules/@louisje/context-mode"), d0.agents[0].reason);
       const res = await runSetup({ ...opts(s), runId: "l" });
       assert.equal(res.exitCode, 0, JSON.stringify(res.agents.map((a) => [a.id, a.status, a.reason])));
       assert.deepEqual(plugins(s), [own(s)], "the path entry is the one plugin that loads");
@@ -870,7 +870,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
 
     test("remove after the native-entry setup restores the original bytes", async (t) => {
       const s = sandbox(t);
-      put(s, { plugin: ["context-mode@next", own(s)] });
+      put(s, { plugin: ["@louisje/context-mode@next", own(s)] });
       const before = readFileSync(s.file, "utf8");
       const res = await runSetup({ ...opts(s), runId: "e" });
       assert.equal(res.exitCode, 0);
@@ -942,7 +942,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
       writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.0" }));
       generateManifests(pkgDir);
       for (const sub of ["skills", "pi/skills", "claude-code/skills"]) {
-        for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, sub, k), { recursive: true });
+        for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, sub, k), { recursive: true });
       }
       return pkgDir;
     }

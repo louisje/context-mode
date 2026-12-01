@@ -766,7 +766,7 @@ describe("ADR-0013 release: rollback", () => {
 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const SCRIPT = path.join(REPO, "scripts", "release", "rollback.mjs");
-  const ENV = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+  const ENV = { ...process.env, CM_RELEASE_LOCAL_TEST: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
 
   function git(cwd, ...args) {
     const r = spawnSync("git", args, { cwd, encoding: "utf8", env: ENV });
@@ -848,7 +848,7 @@ describe("ADR-0019 release: npm tarball check and publish job", () => {
   // release.yml publish-npm job (ADR-0019 D1/D2) and check-npm-tarball.mjs. Text checks: no YAML parser is a dependency.
 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const yml = readFileSync(path.join(REPO, ".github", "workflows", "release.yml"), "utf8");
+  const yml = readFileSync(path.join(REPO, "docs", "fork", "upstream-workflows", "release.yml"), "utf8");
   // D-MO-2: the old jobs end where the main-only jobs begin; the old-path checks below read only the old jobs.
   const oldJobs = yml.slice(yml.indexOf("\njobs:"), yml.indexOf("# ---- MAIN-ONLY path"));
   const job = yml.slice(yml.indexOf("\n  publish-npm:"), yml.indexOf("\n  rollback:"));
@@ -974,7 +974,7 @@ describe("ADR-0019 release: npm tarball check and publish job", () => {
 describe("[NPM-NAMES] D-NPM-NAMES-1 one config file for the npm names", { concurrency: CONC }, () => {
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const SCRIPT = path.join(REPO, "scripts", "release", "npm-names.mjs");
-  const yml = readFileSync(path.join(REPO, ".github", "workflows", "release.yml"), "utf8");
+  const yml = readFileSync(path.join(REPO, "docs", "fork", "upstream-workflows", "release.yml"), "utf8");
   const jobOf = (name) => { const a = yml.indexOf(`\n  ${name}:`); const b = yml.slice(a + 1).search(/\n  [a-z][a-z0-9-]*:\n/); return yml.slice(a, a + 1 + b); };
   const run = (args, cwd = REPO) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
   const tmp = (t) => { const d = mkdtempSync(path.join(tmpdir(), "cm-npm-names-")); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
@@ -990,32 +990,31 @@ describe("[NPM-NAMES] D-NPM-NAMES-1 one config file for the npm names", { concur
     return `cd ${wd.split(":")[1].trim()} && ${runLine}\n`;
   };
 
-  test("the checked-in config is the default: main context-mode, no shims", () => {
-    assert.deepEqual(JSON.parse(readFileSync(path.join(REPO, "scripts", "release", "npm-names.json"), "utf8")), { main: "context-mode", shims: [] });
+  test("the checked-in fork config uses scoped main, no shims", () => {
+    assert.deepEqual(JSON.parse(readFileSync(path.join(REPO, "scripts", "release", "npm-names.json"), "utf8")), { main: "@louisje/context-mode", shims: [] });
     const r = run(["main"]);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout, "context-mode\n");
+    assert.equal(r.stdout, "@louisje/context-mode\n");
   });
 
-  test("default plan is byte-identical to the publish step in release.yml (old path, tag next)", () => {
+  test("default fork plan targets GitHub Packages (tag next)", () => {
     const r = run(["plan", "--tag", "next"]);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout, "cd release-out && npm publish --provenance --access public --tag next\n");
-    assert.equal(r.stdout, stepOf(jobOf("publish-npm"), "npm publish"));
+    assert.equal(r.stdout, "cd release-out && npm publish --registry=https://npm.pkg.github.com --tag next\n");
   });
 
-  test("default plan is byte-identical to the publish step in release.yml (main path, tag = channel)", () => {
+  test("default fork plan targets GitHub Packages (channel tag)", () => {
     const r = run(["plan", "--tag", '"$NPM_TAG"']);
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout, stepOf(jobOf("main-npm"), "npm publish"));
+    assert.equal(r.stdout, 'cd release-out && npm publish --registry=https://npm.pkg.github.com --tag "$NPM_TAG"\n');
   });
 
   test("scoped main plus context-mode shim: main first, then the shim, same flags and tag", (t) => {
     const r = run(["plan", "--tag", "next", "--config", cfgFile(t, SCOPED)]);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, [
-      "cd release-out && npm publish --provenance --access public --tag next",
-      `cd ${path.join("release-out-shims", "context-mode")} && npm publish --provenance --access public --tag next`, ""].join("\n"));
+      "cd release-out && npm publish --registry=https://npm.pkg.github.com --tag next",
+      `cd ${path.join("release-out-shims", "context-mode")} && npm publish --registry=https://npm.pkg.github.com --tag next`, ""].join("\n"));
     const m = run(["main", "--config", cfgFile(t, SCOPED)]);
     assert.equal(m.stdout, "@contextmode/plugin\n");
   });
@@ -1037,6 +1036,10 @@ describe("[NPM-NAMES] D-NPM-NAMES-1 one config file for the npm names", { concur
     const none = run(["publish-shims", "--pkg", "release-out", "--version", "2.0.0", "--tag", "next"], d);
     assert.equal(none.status, 0, none.stderr);
     assert.ok(!existsSync(path.join(d, "release-out-shims")), "default writes no shim");
+    const blocked = run(["publish-shims", "--pkg", "release-out", "--version", "2.0.0", "--tag", "next", "--config", cfgFile(t, SCOPED)], d);
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /shim publication disabled/);
+    assert.ok(!existsSync(path.join(d, "release-out-shims")));
     const r = run(["publish-shims", "--pkg", "release-out", "--version", "2.0.0", "--tag", "next", "--dry-run", "--config", cfgFile(t, SCOPED)], d);
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(readdirSync(path.join(d, "release-out")).sort(), ["LICENSE", "package.json"], "release-out stays equal to its SHA256SUMS");
@@ -1084,13 +1087,13 @@ describe("[NPM-NAMES] D-NPM-NAMES-1 one config file for the npm names", { concur
 
   test("build/manifests.ts names release-out/package.json from the config; the bin stays context-mode", async () => {
     const m = await import(pathToFileURL(path.join(REPO, "build", "manifests.ts")).href);
-    assert.equal(m.NPM_MAIN, "context-mode");
+    assert.equal(m.NPM_MAIN, "@louisje/context-mode");
     const scoped = m.npmPackageJson("2.0.0", "@contextmode/plugin");
     assert.equal(scoped.name, "@contextmode/plugin");
     assert.deepEqual(scoped.bin, { "context-mode": "cli.mjs" });
     m.assertOutPackageJson(scoped, "@contextmode/plugin");
-    assert.throws(() => m.assertOutPackageJson(scoped), /name must be context-mode/);
-    assert.equal(m.npmPackageJson("2.0.0").name, "context-mode");
+    assert.throws(() => m.assertOutPackageJson(scoped), /name must be @louisje\/context-mode/);
+    assert.equal(m.npmPackageJson("2.0.0").name, "@louisje/context-mode");
   });
 });
 
@@ -1138,13 +1141,13 @@ describe("[WHO] D-REL-WHO-1 release plan: who gets this release", { concurrency:
     assert.equal(whoGetsTable(["claude-code", "codex", "pi"]), [
       "### Who gets this",
       "",
-      "One version on both channels: the release commit on main (GitHub) and npm.",
+      "One version on both channels: the release commit on GitHub and the package on GitHub Packages.",
       "",
       "| Agent | Channel | Update with |",
       "|---|---|---|",
       "| Claude Code | GitHub | `claude plugin update context-mode@context-mode` |",
-      "| Codex | GitHub, npm for the one-time hook trust step | `codex plugin marketplace upgrade context-mode` |",
-      "| Pi | npm | `pi update --extensions` |",
+      "| Codex | GitHub, GitHub Packages for the one-time hook trust step | `codex plugin marketplace upgrade context-mode` |",
+      "| Pi | GitHub Packages | `pi update --extensions` |",
       "",
       "Same version, no code change: Gemini CLI, Qwen Code, Copilot CLI, VS Code (Copilot), Kiro, ZCode, OpenCode, OMP.",
     ].join("\n"));
@@ -1202,12 +1205,12 @@ describe("[WHO] D-REL-WHO-1 release plan: who gets this release", { concurrency:
     const r = plan(dir, "--channel", "next", "--dry-run");
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.stdout.startsWith("version: 2.0.1-next.1\n\n### Fixes\n- fix(pi): x\n\n### Who gets this\n"), r.stdout);
-    assert.ok(r.stdout.includes("| Pi | npm | `pi update --extensions` |\n"), r.stdout);
+    assert.ok(r.stdout.includes("| Pi | GitHub Packages | `pi update --extensions` |\n"), r.stdout);
     assert.ok(!r.stdout.includes("| Claude Code |") && r.stdout.includes("no code change: Claude Code, Codex,"), r.stdout);
   });
 
   // workflow_dispatch dry_run (docs/architecture/release/MAIN-ONLY.md): plan, build and smoke, then stop; the job summary shows the plan.
-  const yml = readFileSync(path.join(REPO, ".github", "workflows", "release.yml"), "utf8");
+  const yml = readFileSync(path.join(REPO, "docs", "fork", "upstream-workflows", "release.yml"), "utf8");
   const jobOf = (name) => {
     const rest = yml.slice(yml.indexOf(`\n  ${name}:\n`) + 1).split("\n");
     const end = rest.findIndex((l, i) => i > 0 && l.startsWith("  ") && !l.startsWith("   ") && l.trim().endsWith(":"));

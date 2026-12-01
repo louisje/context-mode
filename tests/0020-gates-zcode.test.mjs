@@ -44,7 +44,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.0" }));
     generateManifests(pkgDir);
     for (const rel of ["skills", path.join("pi", "skills"), path.join("claude-code", "skills")]) {
-      for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, rel, k), { recursive: true });
+      for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, rel, k), { recursive: true });
     }
     return { home, pkgDir, env: { PATH: "/usr/bin:/bin", HOME: home, USERPROFILE: home, CM_HOOK_OVERHEAD_BUDGET_MS: "60000" } };
   }
@@ -155,9 +155,9 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     writeFileSync(path.join(pkgDir, "hook.mjs"), `let s = ""; process.stdin.on("data", (d) => { s += d; }); process.stdin.on("end", () => { const p = JSON.parse(s); if (!JSON.stringify(p).includes("context-mode-doctor-hook-runs")) return; const t = "deny: run ctx_execute; ctx_search( finds the rest"; process.stderr.write(t + "\\n"); process.stdout.write(JSON.stringify({ decision: "deny", reason: t })); });\n`);
     writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.0" }));
     generateManifests(pkgDir);
-    for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "skills", k), { recursive: true });
-    for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "pi", "skills", k), { recursive: true }); // D-HQ-SKILLS-1
-    for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "claude-code", "skills", k), { recursive: true }); // D-HQ-SKILLS-2
+    for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "skills", k), { recursive: true });
+    for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "pi", "skills", k), { recursive: true }); // D-HQ-SKILLS-1
+    for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, "claude-code", "skills", k), { recursive: true }); // D-HQ-SKILLS-2
     return { home, pkgDir, env: { PATH: "/usr/bin:/bin", HOME: home, USERPROFILE: home, CM_HOOK_OVERHEAD_BUDGET_MS: "60000" } };
   }
 

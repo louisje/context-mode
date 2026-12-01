@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, before, after, describe } from "node:test";
+import { DENY_PREFIX, DENY_WHAT, DENY_WHAT_SUFFIX } from "../src/core/contracts/constants.ts";
 import { CONC } from "./_lib/concurrency.mjs";
 import { rewriteWindowsBuildTools as rw } from "../src/core/sandbox/win-build.ts";
 import { ctxExecute } from "../src/core/tools/execute.ts";
@@ -36,6 +37,8 @@ describe("ADR-0017: every v1 PreToolUse call through the built v2 hook bundle", 
 
   /** Allowed differences: id -> [DEVIATIONS row id, predicate(row, ctx)]. Every entry must match at least one row (no stale entries). */
   const ALLOW = {
+    forkNoMarkerAsk: ["D-FORK-ASK-1", (r, c) => c.agent === "claude-code" && c.v2 === "ask" && r.tool === "WebFetch" && r.v1.action === "passthrough" && r.options?.mcpToolsAvailable === false],
+    forkAsk: ["D-FORK-ASK-1", (r, c) => c.v2 === "ask" && ["claude-code", "vscode"].includes(c.agent) && ["Bash", "WebFetch", "run_in_terminal"].includes(r.tool) && (r.v1.action === "deny" || r.v1.action === "modify")],
     replace: ["D-V1DIFF-REPLACE-1", (r, c) => c.agent !== "codex" && r.tool === "Bash" && r.v1.action === "modify" && c.v2 === "allow" && c.leg2 === "deny"],
     noInject: ["D-V1DIFF-NOINJECT-1", (r) => (r.tool === "Agent" || r.tool === "Task") && r.v1.action === "modify"],
     cwdPin: ["D-V1DIFF-CWDPIN-1", (r) => r.v1.action === "modify" && /ctx_(execute|batch_execute|execute_file)$/.test(r.tool ?? "")],
@@ -81,7 +84,14 @@ describe("ADR-0017: every v1 PreToolUse call through the built v2 hook bundle", 
     const payload = { session_id: "s-" + row.id, cwd: repo, hook_event_name: agent === "gemini" ? "BeforeTool" : "PreToolUse", tool_name: tool, tool_input: input };
     const r = spawnSync(process.execPath, [join(bundle, "hook.mjs"), "--agent", agent], { input: JSON.stringify(payload), encoding: "utf8", cwd: repo, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: repo } });
     assert.ok(r.status === 0 || r.status === 2, `${row.id}: hook exit ${r.status}: ${r.stderr}`); // the hook never errors: exit 0, or 2 for a host that denies by exit code
-    return r.status === 2 || r.stdout.includes('"deny"') ? "deny" : "allow";
+    if (r.status === 2) return "deny";
+    const output = r.stdout.trim() ? JSON.parse(r.stdout) : {};
+    const decision = output.hookSpecificOutput?.permissionDecision ?? output.permissionDecision ?? output.decision;
+    if (decision === "ask") {
+      const reason = output.hookSpecificOutput?.permissionDecisionReason ?? output.permissionDecisionReason;
+      assert.ok(Object.values(DENY_WHAT).some(what => reason?.startsWith(DENY_PREFIX + what + DENY_WHAT_SUFFIX)), `${row.id}: ask must be advisory routing, not a security denial: ${reason}`);
+    }
+    return decision === "deny" || decision === "ask" ? decision : "allow";
   }
 
   test("v1 cases: the fixture is the recorded v1 suite", () => {

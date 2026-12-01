@@ -679,24 +679,24 @@ exit 0`);
   const ompCommands = (res) => res.agents[0].changes.flatMap((c) => c.command ? [c.command.join(" ")] : []);
   const CLAUDE_JSON_WITH_US = JSON.stringify({ mcpServers: { "context-mode": { command: "node", args: ["server.mjs"] } } });
 
-  test("T23 setup --agents omp plans `omp plugin install context-mode`, no npm, no @next, nothing under ~/.pi (ADR-0026 M5)", { skip: process.platform === "win32" && "fake agent binaries are sh scripts" }, async (t) => {
+  test("T23 setup --agents omp plans `omp plugin install @louisje/context-mode`, no npm, no @next, nothing under ~/.pi (ADR-0026 M5)", { skip: process.platform === "win32" && "fake agent binaries are sh scripts" }, async (t) => {
     const s = ompSandbox(t);
     const dry = await runSetup({ home: s.home, pkgDir: s.pkgDir, env: s.env, agents: ["omp"], runId: "d", dryRun: true });
-    assert.deepEqual(ompCommands(dry), ["omp plugin install context-mode"]);
+    assert.deepEqual(ompCommands(dry), ["omp plugin install @louisje/context-mode"]);
     for (const c of ompCommands(dry)) { assert.ok(!c.includes("npm") && !c.includes("@next"), c); }
     await runSetup({ home: s.home, pkgDir: s.pkgDir, env: s.env, agents: ["omp"], runId: "r" });
     const lines = readFileSync(s.log, "utf8").split("\n");
-    assert.ok(lines.includes("plugin install context-mode"), lines.join("\n"));
+    assert.ok(lines.includes("plugin install @louisje/context-mode"), lines.join("\n"));
     assert.equal(existsSync(path.join(s.home, ".pi")), false);
   });
 
-  test("T24 uninstall plans `omp plugin uninstall context-mode` (ADR-0026 M5)", { skip: process.platform === "win32" && "fake agent binaries are sh scripts" }, async (t) => {
+  test("T24 uninstall plans `omp plugin uninstall @louisje/context-mode` (ADR-0026 M5)", { skip: process.platform === "win32" && "fake agent binaries are sh scripts" }, async (t) => {
     const rows = Object.fromEntries(buildRegistry({ home: "/h", pkgDir: "/p/context-mode", env: {} }).map((r) => [r.id, r]));
-    assert.deepEqual(rows.omp.cli.remove, [["plugin", "uninstall", "context-mode"]]);
+    assert.deepEqual(rows.omp.cli.remove, [["plugin", "uninstall", "@louisje/context-mode"]]);
     const s = ompSandbox(t);
     await runSetup({ home: s.home, pkgDir: s.pkgDir, env: s.env, agents: ["omp"], runId: "r" });
     runRemove({ home: s.home, env: s.env });
-    assert.ok(readFileSync(s.log, "utf8").split("\n").includes("plugin uninstall context-mode"));
+    assert.ok(readFileSync(s.log, "utf8").split("\n").includes("plugin uninstall @louisje/context-mode"));
     assert.equal(existsSync(path.join(s.home, ".pi")), false);
   });
 
@@ -1772,7 +1772,7 @@ createInterface({ input: process.stdin }).on("line", (l) => {
     writeFileSync(path.join(pkgDir, "hook.mjs"), `let s = ""; process.stdin.on("data", (d) => { s += d; }); process.stdin.on("end", () => { const p = JSON.parse(s); if (!JSON.stringify(p).includes("context-mode-doctor-hook-runs")) return; const t = "deny: run ctx_execute; ctx_search( finds the rest"; process.stderr.write(t + "\\n"); process.stdout.write(JSON.stringify({ decision: "deny", reason: t })); });\n`);
     writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.0" }));
     generateManifests(pkgDir);
-    for (const sub of ["skills", "pi/skills", "claude-code/skills"]) for (const k of ["ctx-doctor", "ctx-stats", "ctx-upgrade"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, sub, k), { recursive: true });
+    for (const sub of ["skills", "pi/skills", "claude-code/skills"]) for (const k of ["ctx-doctor", "ctx-stats"]) cpSync(path.join(REPO, "skills", k), path.join(pkgDir, sub, k), { recursive: true });
     return { home, pkgDir, env: { PATH: "/usr/bin:/bin", HOME: home, USERPROFILE: home, CM_HOOK_OVERHEAD_BUDGET_MS: "60000" } };
   }
 

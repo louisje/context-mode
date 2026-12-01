@@ -14,7 +14,7 @@ import { fileURLToPath as fileURLToPath3 } from "node:url";
 
 // src/core/contracts/constants.ts
 var SERVER_KEY = "context-mode";
-var TOOL_ORDER = Object.freeze(["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_upgrade", "ctx_purge"]);
+var TOOL_ORDER = Object.freeze(["ctx_execute", "ctx_batch", "ctx_index", "ctx_search", "ctx_resume", "ctx_stats", "ctx_doctor", "ctx_purge"]);
 var OUTPUT_CAP = 16384;
 var RANGE_READ_TOOLS = Object.freeze(["Read", "view"]);
 var READ_RANGE_KEYS = Object.freeze(["offset", "limit", "view_range"]);
@@ -446,13 +446,13 @@ var UPGRADE_HOST_COMMAND = Object.freeze({
   gemini: "gemini extensions update context-mode",
   qwen: "qwen extensions update context-mode",
   pi: "pi update --extensions",
-  omp: "omp plugin upgrade context-mode",
+  omp: "omp plugin upgrade @louisje/context-mode",
   // ADR-0026 decision 4: OMP native update
   opencode: "opencode plugin update",
-  "copilot-cli": "npm i -g context-mode && context-mode setup --agents copilot-cli",
-  vscode: "npm i -g context-mode && context-mode setup --agents vscode",
-  kiro: "npm i -g context-mode && context-mode setup --agents kiro",
-  zcode: "npm i -g context-mode && context-mode setup --agents zcode"
+  "copilot-cli": "npm i -g @louisje/context-mode && context-mode setup --agents copilot-cli",
+  vscode: "npm i -g @louisje/context-mode && context-mode setup --agents vscode",
+  kiro: "npm i -g @louisje/context-mode && context-mode setup --agents kiro",
+  zcode: "npm i -g @louisje/context-mode && context-mode setup --agents zcode"
 });
 var PI_GIT_PACKAGE = "git:github.com/mksglu/context-mode@release";
 var OPENCODE_GIT_SPEC = "git+https://github.com/mksglu/context-mode.git#release";
@@ -532,10 +532,11 @@ var PI_PACKAGES_KEY = "packages";
 var OPENCODE_PLUGIN_KEY = "plugin";
 var OPENCODE_PLUGINS_KEY = "plugins";
 var OPENCODE_PACKAGE_FIELD = "package";
-var OPENCODE_NPM_SPEC_PREFIX = `${SERVER_KEY}@`;
+var FORK_NPM_PACKAGE = "@louisje/context-mode";
+var OPENCODE_NPM_SPEC_PREFIX = `${FORK_NPM_PACKAGE}@`;
 var NPM_VERSION_SEP = "@";
 var OPENCODE_NPM_LATEST = `${OPENCODE_NPM_SPEC_PREFIX}latest`;
-var PI_NPM_LATEST = `${V1_PI_PACKAGE}${NPM_VERSION_SEP}latest`;
+var PI_NPM_LATEST = `npm:${FORK_NPM_PACKAGE}${NPM_VERSION_SEP}latest`;
 var V1_DATA_DIR_NAME = "context-mode";
 var V1_DATA_ROOT_ENTRIES = Object.freeze(["content", "platform.json"]);
 var V1_SESSIONS_DIR_NAME = "sessions";
@@ -563,8 +564,8 @@ var V1_REASON = Object.freeze({
   kiroSteering: "old context-mode Kiro steering doc .kiro/steering/KIRO.md: manual review, report only, never removed",
   piNpm: "old context-mode Pi package npm:context-mode",
   opencodePlugin: "old context-mode OpenCode plugin spec context-mode",
-  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: ctx_upgrade replaces it with npm:context-mode@latest",
-  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: ctx_upgrade replaces it with context-mode@latest",
+  piGit: "old context-mode Pi entry git:github.com/mksglu/context-mode@release: replace it manually with npm:@louisje/context-mode",
+  opencodeGit: "old context-mode OpenCode entry git+https://github.com/mksglu/context-mode.git#release: replace it manually with @louisje/context-mode",
   zcodeHook: "old context-mode ZCode hook entry: command contains context-mode hook",
   dataDir: "old context-mode data dir <agent home>/context-mode/",
   dataDirShared: "old context-mode data dir ~/.gemini/context-mode/: delete only after a prompt (Antigravity shares it)",
@@ -625,7 +626,7 @@ var DOCTOR_NOTE_PREFIXES = Object.freeze([
   DOCTOR_URL_LINE,
   DOCTOR_RULES_LINE
 ]);
-var ISSUE_REPO_SLUG = "mksglu/context-mode";
+var ISSUE_REPO_SLUG = "louisje/context-mode";
 var ISSUE_FORM_FILE = "agent-report.yml";
 var ISSUE_GUIDE_URL = `https://github.com/${ISSUE_REPO_SLUG}/blob/main/.github/AGENT_ISSUE.md`;
 var ISSUE_AGENT_RULES = Object.freeze([
@@ -665,18 +666,18 @@ var DOCTOR_ENV_NAMES = Object.freeze([
 var DOCTOR_PATH_TOOLS = Object.freeze(["node", "git", "sh"]);
 var DOCTOR_SECRET_WORDS = Object.freeze(["token", "secret", "password", "apikey", "api_key", "authorization", "bearer"]);
 var NATIVE_INSTALL = Object.freeze({
-  "claude-code": ["claude plugin marketplace add mksglu/context-mode", "claude plugin install context-mode@context-mode"],
-  codex: ["codex plugin marketplace add mksglu/context-mode", "codex plugin add context-mode@context-mode"],
-  gemini: ["gemini extensions install https://github.com/mksglu/context-mode"],
-  qwen: ["qwen extensions install https://github.com/mksglu/context-mode:context-mode"],
-  opencode: ["opencode plugin add context-mode"],
-  pi: ["pi install npm:context-mode"],
-  omp: ["omp plugin install context-mode"],
+  "claude-code": ["claude plugin marketplace add louisje/context-mode", "claude plugin install context-mode@context-mode"],
+  codex: ["codex plugin marketplace add louisje/context-mode", "codex plugin add context-mode@context-mode"],
+  gemini: ["gemini extensions install https://github.com/louisje/context-mode"],
+  qwen: ["qwen extensions install https://github.com/louisje/context-mode:context-mode"],
+  opencode: ["opencode plugin add @louisje/context-mode"],
+  pi: ["pi install npm:@louisje/context-mode"],
+  omp: ["omp plugin install @louisje/context-mode"],
   // ADR-0026 decision 4: OMP native install
-  "copilot-cli": ["npm i -g context-mode", "context-mode setup --agents copilot-cli"],
-  vscode: ["npm i -g context-mode", "context-mode setup --agents vscode"],
-  kiro: ["npm i -g context-mode", "context-mode setup --agents kiro"],
-  zcode: ["zcode plugins marketplace add mksglu/context-mode", "zcode plugins install context-mode@context-mode"]
+  "copilot-cli": ["npm i -g @louisje/context-mode", "context-mode setup --agents copilot-cli"],
+  vscode: ["npm i -g @louisje/context-mode", "context-mode setup --agents vscode"],
+  kiro: ["npm i -g @louisje/context-mode", "context-mode setup --agents kiro"],
+  zcode: ["zcode plugins marketplace add louisje/context-mode", "zcode plugins install context-mode@context-mode"]
 });
 var ISSUE_FORM_URL = `https://github.com/${ISSUE_REPO_SLUG}/issues/new?template=${ISSUE_FORM_FILE}`;
 
@@ -832,8 +833,9 @@ function encodeClaudeShape(ev, d, hasReplace2) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return out2({ additionalContext: d.text });
+    case "ask":
     case "deny":
-      return out2({ permissionDecision: "deny", permissionDecisionReason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason });
+      return out2({ permissionDecision: d.kind, permissionDecisionReason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason });
     case "replace":
       return hasReplace2 && ev.event === "PostToolUse" ? out2({ updatedToolOutput: replaceShape(ev, d.output) }) : { stdout: "", exitCode: 0 };
   }
@@ -1027,6 +1029,8 @@ function encode3(ev, d, _extra) {
     case "hint":
       if (!HINT_EVENTS.includes(ev.event)) return EMPTY2;
       return { stdout: JSON.stringify({ hookSpecificOutput: { additionalContext: d.text } }), exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (!DENY_EVENTS.includes(ev.event)) return EMPTY2;
       return { stdout: JSON.stringify({ decision: "deny", reason: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason }), exitCode: 0 };
@@ -1158,6 +1162,8 @@ function encode5(ev, d, _extra) {
       return EMPTY3;
     case "hint":
       return ev.event === "PostToolUse" ? EMPTY3 : { stdout: JSON.stringify({ additionalContext: d.text }), exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return EMPTY3;
       return {
@@ -1356,6 +1362,8 @@ function encode7(ev, d, _extra) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: d.text, exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       return { stdout: "", stderr: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
     case "replace":
@@ -1433,6 +1441,8 @@ function stdoutFor(ev, d) {
   switch (d?.kind) {
     case "hint":
       return { stdout: ev.event === "SessionStart" ? d.text : "", exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return { stdout: "", exitCode: 0 };
       return { stdout: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
@@ -1507,6 +1517,8 @@ function encode10(ev, d, _extra) {
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: ev.event === "SessionStart" ? d.text : "", exitCode: 0 };
+    case "ask":
+    // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return { stdout: "", exitCode: 0 };
       return { stdout: d.rewritten === void 0 ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
@@ -1788,14 +1800,13 @@ function unsupportedHostByName(name) {
 }
 
 // src/cli/args.ts
-var COMMANDS = ["setup", "doctor", "upgrade"];
-var ALL_COMMANDS = ["setup", "doctor", "upgrade", "server", "mcp", "hook", "help"];
+var COMMANDS = ["setup", "doctor"];
+var ALL_COMMANDS = ["setup", "doctor", "server", "mcp", "hook", "help"];
 var AGENT_IDS2 = ADAPTERS.map((a2) => a2.id);
 var COMMON = ["--help", "-h", "--json", "--yes", "-y", "--no-input", "--debug", "--quiet", "-q", "--verbose", "--no-color", "--agents"];
 var FLAGS = {
   setup: [...COMMON, "--dry-run", "--list", "--remove", "--repair", "--print"],
-  doctor: COMMON,
-  upgrade: [...COMMON, "--dry-run", "--tag"]
+  doctor: COMMON
 };
 var VALUE_FLAGS = /* @__PURE__ */ new Set(["--agents", "--tag", "--print"]);
 var TAG_RE = /^[a-z0-9][a-z0-9.+-]*$/i;
@@ -1921,7 +1932,6 @@ var HELP_MAIN = `Usage: context-mode <command> [options]
 Commands:
   setup                       Find your agents, show the plan, apply it, verify each agent
   doctor                      Check every agent; changes nothing
-  upgrade                     Install the newest context-mode from npm, then repair each agent
   server [--agent <id>]       Run the MCP server on stdio (alias: mcp)
   hook --agent <id>           Run one hook call: JSON on stdin, answer on stdout
   hook <platform> <event>     Old form of hook; still works, run context-mode setup to update it
@@ -1956,7 +1966,7 @@ Options:
   --list             Print every supported agent and its support level; change nothing
   --dry-run          Show the plan; change nothing
   --remove           Undo every setup run: put each touched file back
-  --repair           Apply again and verify (upgrade runs this)
+  --repair           Apply again and verify
   --print <id>       Print the manual step for one agent, paths filled in; change nothing
 ${COMMON_HELP}
 ${EXIT_CODES}
@@ -1978,27 +1988,13 @@ Examples:
   context-mode doctor
   context-mode doctor --agents codex --json
   context-mode doctor --no-input
-`,
-  upgrade: `Usage: context-mode upgrade [options]
-
-Run npm i -g context-mode@<tag>, then the new version runs context-mode setup --repair.
-
-Options:
-  --tag <tag>        npm dist-tag or version to install (default: the dist-tag of this version)
-  --dry-run          Print the commands; run nothing
-${COMMON_HELP}
-${EXIT_CODES}
-Examples:
-  context-mode upgrade
-  context-mode upgrade --tag next --yes
-  context-mode upgrade --dry-run
 `
 };
 
 // src/cli/commands.ts
 import { spawnSync as spawnSync5 } from "node:child_process";
 import { createHash as createHash2 } from "node:crypto";
-import { existsSync as existsSync20, mkdirSync as mkdirSync6, writeFileSync as writeFileSync4 } from "node:fs";
+import { mkdirSync as mkdirSync6, writeFileSync as writeFileSync4 } from "node:fs";
 import os from "node:os";
 import path15 from "node:path";
 
@@ -4923,11 +4919,11 @@ var ERROR_TEXT = Object.freeze({
   SCHEMA_STALE: "context.db schema is version <found>, expected <want>. Fix: run ctx_doctor.",
   NO_GIT_DIR: "No git repository at <path>. Fix: run context-mode inside a git repository.",
   NO_HOME: "Env var <name> is not set. Fix: set <name> to your home directory.",
-  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: run ctx_upgrade.",
+  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: reinstall or run setup manually.",
   // impl/07 §1 Errors
-  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: run ctx_upgrade again.",
+  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: reinstall manually.",
   // impl/07 §6 Errors
-  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and re-run ctx_upgrade."
+  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and run setup manually."
   // impl/07 §2 Errors
 });
 function formatError(code, vars) {
@@ -8287,7 +8283,7 @@ function opencodeEntrySpec(entry2) {
 function isNativeOpencodeEntry(entry2, key) {
   const spec = opencodeEntrySpec(entry2);
   if (typeof spec !== "string") return false;
-  return spec.startsWith(OPENCODE_NPM_SPEC_PREFIX) || key === OPENCODE_PLUGINS_KEY && spec === SERVER_KEY;
+  return spec.startsWith(OPENCODE_NPM_SPEC_PREFIX) || key === OPENCODE_PLUGINS_KEY && spec === FORK_NPM_PACKAGE;
 }
 function stringLiterals(src) {
   const out2 = [];
@@ -8329,11 +8325,11 @@ var OPENCODE_PROJECT_DIR = ".opencode";
 var OPENCODE_PLUGIN_EXTS = [".js", ".mjs", ".ts"];
 var OPENCODE_PLUGIN_INDEX = "index";
 var OPENCODE_DIR_FILE_MAX = 64 * 1024;
-var OWN_PLUGIN_MODULES = [SERVER_KEY, `${SERVER_KEY}/server`];
+var OWN_PLUGIN_MODULES = [FORK_NPM_PACKAGE, `${FORK_NPM_PACKAGE}/server`];
 var FILE_URL_PREFIX = "file://";
 var NODE_MODULES_DIR = "node_modules";
 var PACKAGE_JSON_FILE = "package.json";
-var OPENCODE_PACKAGE_DIR_HINT = `${NODE_MODULES_DIR}/${SERVER_KEY}`;
+var OPENCODE_PACKAGE_DIR_HINT = `${NODE_MODULES_DIR}/${FORK_NPM_PACKAGE}`;
 function opencodePluginDirs(configDir, worktree) {
   return [configDir, opencodeProjectDir(worktree)];
 }
@@ -8342,7 +8338,7 @@ function opencodeProjectDir(worktree) {
 }
 function packageResolves(fromDir) {
   for (let d = fromDir; ; d = dirname7(d)) {
-    if (existsSync11(join12(d, NODE_MODULES_DIR, SERVER_KEY, PACKAGE_JSON_FILE))) return true;
+    if (existsSync11(join12(d, NODE_MODULES_DIR, FORK_NPM_PACKAGE, PACKAGE_JSON_FILE))) return true;
     if (dirname7(d) === d) return false;
   }
 }
@@ -8479,7 +8475,7 @@ var INSTRUCTION_FILES = Object.freeze([
 function configEdits(c3) {
   return [[c3.key, c3.value], ...c3.also ?? []];
 }
-var COMMAND_SKILLS = Object.freeze(["ctx-doctor", "ctx-stats", "ctx-upgrade"]);
+var COMMAND_SKILLS = Object.freeze(["ctx-doctor", "ctx-stats"]);
 var SKILL_FILE = "SKILL.md";
 var CODEX_CONFIG_FILE = "config.toml";
 var CODEX_HOME_ENV2 = "CODEX_HOME";
@@ -8614,7 +8610,7 @@ function cliFor(ctx, id) {
       return { bin: "pi", install: [["install", ctx.pkgDir]], remove: [["remove", ctx.pkgDir]] };
     // ADR-0026 decision 4: OMP installs from its own plugin store by name (T23, T24).
     case "omp":
-      return { bin: "omp", install: [["plugin", "install", SERVER_KEY]], remove: [["plugin", "uninstall", SERVER_KEY]] };
+      return { bin: "omp", install: [["plugin", "install", FORK_NPM_PACKAGE]], remove: [["plugin", "uninstall", FORK_NPM_PACKAGE]] };
     default:
       return void 0;
   }
@@ -9564,12 +9560,13 @@ function planHookFile(row, hf) {
   if (!isObj5(doc) || !isObj5(doc.hooks)) return void 0;
   const changes = [];
   const want = hookCommandString(row);
+  const legacy = (cmd) => cmd.includes(V1_HOOK_MARK) || row.id === "codex" && isCodexScript(cmd);
   for (const [event, groups] of Object.entries(doc.hooks)) {
     if (!Array.isArray(groups)) continue;
     for (let g2 = groups.length - 1; g2 >= 0; g2--) {
       const group2 = groups[g2];
       if (isObj5(group2) && typeof group2.command === "string" && !Array.isArray(group2.hooks)) {
-        if (!group2.command.includes(V1_HOOK_MARK)) continue;
+        if (!legacy(group2.command)) continue;
         const at = `hooks.${event}[${g2}].command`;
         if (hf.mode === "rewrite") {
           changes.push({ file: hf.file, path: at, before: group2.command, after: want });
@@ -9584,7 +9581,7 @@ function planHookFile(row, hf) {
       if (!Array.isArray(list2)) continue;
       for (let h2 = list2.length - 1; h2 >= 0; h2--) {
         const cmd = isObj5(list2[h2]) ? list2[h2].command : void 0;
-        if (typeof cmd !== "string" || !cmd.includes(V1_HOOK_MARK)) continue;
+        if (typeof cmd !== "string" || !legacy(cmd)) continue;
         const at = `hooks.${event}[${g2}].hooks[${h2}].command`;
         if (hf.mode === "rewrite") {
           list2[h2].command = want;
@@ -9989,22 +9986,29 @@ function mcpCheck(cmd, env) {
   return new Promise((resolve6) => {
     const child = spawn5(cmd[0], cmd.slice(1), { env, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32", windowsHide: true });
     const reap = () => {
-      child.kill();
+      child.kill("SIGKILL");
     };
     process.once("exit", reap);
     let buf = "";
     let init = false;
+    let verdict;
     const done = (ok, detail) => {
+      if (verdict !== void 0) return;
+      verdict = { name: "mcp", ok, detail };
+      clearTimeout(timer);
+      child.stdin.destroy();
+      child.kill("SIGKILL");
+    };
+    const timer = setTimeout(() => done(false, "no MCP answer before timeout (" + (init ? "tools/list" : "initialize") + ")"), VERIFY_TIMEOUT_MS);
+    child.on("error", (e) => done(false, e.message));
+    child.once("close", (code, signal) => {
       clearTimeout(timer);
       process.off("exit", reap);
-      child.kill();
-      resolve6({ name: "mcp", ok, detail });
-    };
-    const timer = setTimeout(() => done(false, "no MCP answer before timeout"), VERIFY_TIMEOUT_MS);
-    child.on("error", (e) => done(false, e.message));
-    child.on("exit", (code) => done(false, `server exited (${code}) before tools/list`));
+      resolve6(verdict ?? { name: "mcp", ok: false, detail: `server exited (${code ?? signal}) before tools/list` });
+    });
     child.stdin.on("error", (e) => done(false, `server closed its input: ${e.message}`));
     child.stdout.on("data", (d) => {
+      if (verdict !== void 0) return;
       buf += d.toString();
       let nl;
       while ((nl = buf.indexOf("\n")) >= 0) {
@@ -10026,6 +10030,7 @@ function mcpCheck(cmd, env) {
           const got = [...tools].sort();
           const ok = JSON.stringify(got) === JSON.stringify(want);
           done(ok, ok ? void 0 : got.length === 1 && got[0] === "ctx_doctor" ? degradedDetail(cmd[0], env) : `tools/list returned ${got.join(",")}, expected ${want.join(",")}`);
+          return;
         }
       }
     });
@@ -10036,6 +10041,13 @@ function mcpCheck(cmd, env) {
     } }) + "\n");
   });
 }
+function hookProcessFailure(r2) {
+  const error = r2.error;
+  if (error?.code === "ETIMEDOUT") return `hook timed out after ${VERIFY_TIMEOUT_MS} ms (signal ${r2.signal ?? "none"})`;
+  if (error) return `hook launch failed: ${error.code ?? error.message}`;
+  if (r2.signal) return `hook terminated by ${r2.signal}`;
+  return `hook exited ${r2.status}: ${String(r2.stderr ?? "").trim()}`;
+}
 function hookRound(row, env) {
   const cmd = row.hookRunCommand;
   const input = JSON.stringify(row.goldenPayload);
@@ -10045,7 +10057,7 @@ function hookRound(row, env) {
     let t2 = performance.now();
     const r2 = spawnSync4(cmd[0], cmd.slice(1), { env, input, encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
     wall.push(performance.now() - t2);
-    if (r2.status !== 0) return { name: "hook", ok: false, detail: `hook exited ${r2.status}: ${`${r2.stderr}`.trim()}` };
+    if (r2.status !== 0) return { name: "hook", ok: false, detail: hookProcessFailure(r2) };
     const out2 = `${r2.stdout}`.trim();
     if (out2) {
       let j2;
@@ -10056,7 +10068,8 @@ function hookRound(row, env) {
       if (!isObj5(j2)) return { name: "hook", ok: false, detail: `hook answer is not a JSON object: ${out2.slice(0, 200)}` };
     }
     t2 = performance.now();
-    spawnSync4(cmd[0], ["-e", ""], { env, timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    const baseline = spawnSync4(cmd[0], ["-e", ""], { env, timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    if (baseline.status !== 0) return { name: "hook", ok: false, detail: "baseline: " + hookProcessFailure(baseline) };
     bare.push(performance.now() - t2);
   }
   const wallP95Ms = Math.round(p95(wall));
@@ -10141,6 +10154,7 @@ function hookRunsCheck(row, env) {
     delete sampleEnv.CLAUDE_PROJECT_DIR;
     const cmd = row.hookRunCommand;
     const r2 = spawnSync4(cmd[0], cmd.slice(1), { env: sampleEnv, cwd: proj, input: JSON.stringify(payload), encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    if (r2.status === null) return { name: "hook-runs", ok: false, detail: hookProcessFailure(r2) };
     const bad = sampleVerdict(row.id, effect, text2, { status: r2.status, stdout: `${r2.stdout ?? ""}`, stderr: `${r2.stderr ?? ""}` });
     return bad === null ? { name: "hook-runs", ok: true } : { name: "hook-runs", ok: false, detail: bad };
   } finally {
@@ -11002,7 +11016,7 @@ var EXIT_OK = 0;
 var EXIT_FAIL = 1;
 var EXIT_USAGE = 2;
 var EXIT_SIGINT = 130;
-var ISSUE_REPO = "mksglu/context-mode";
+var ISSUE_REPO = "louisje/context-mode";
 var REPORT_DIR = "reports";
 var URL_BODY_MAX = 6e3;
 var NO_TTY = "an answer is needed and there is no TTY (or --no-input is set). Run again with --yes to apply, or with --dry-run to only see the plan.";
@@ -11345,52 +11359,6 @@ async function doctor(ui) {
   }
   return worst;
 }
-function channelOf(version) {
-  const dash = version.indexOf("-");
-  if (dash < 0) return "latest";
-  const pre = version.slice(dash + 1).split(".")[0];
-  return pre === "" ? "latest" : pre;
-}
-async function upgrade(ui) {
-  const { f: f2 } = ui;
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  const spec = `context-mode@${f2.tag ?? channelOf(ui.env.version)}`;
-  const install = `npm i -g ${spec}`;
-  const agentArgs = f2.agents ? ["--agents", f2.agents.join(",")] : [];
-  const repairArgs = ["setup", "--repair", "--yes", ...agentArgs, ...f2.json ? ["--json"] : [], ...f2.quiet ? ["--quiet"] : []];
-  if (f2.dryRun) {
-    out(install);
-    out(`context-mode ${repairArgs.join(" ")}`);
-    return EXIT_OK;
-  }
-  if (!f2.yes) {
-    const p3 = ui.clack;
-    if (!p3) {
-      err(`context-mode: ${NO_TTY}`);
-      return EXIT_USAGE;
-    }
-    const ok = await p3.confirm({ message: `Run ${install}, then context-mode setup --repair?` });
-    if (p3.isCancel(ok)) return EXIT_SIGINT;
-    if (!ok) return EXIT_OK;
-  }
-  const shell = process.platform === "win32";
-  progress2(ui, `running ${install}`);
-  const r2 = spawnSync5(npm, ["i", "-g", spec], { env: ui.ctx.env, encoding: "utf8", shell, windowsHide: true });
-  if (r2.status !== 0) {
-    const why = (`${r2.stderr ?? ""}`.trim().split("\n").pop() ?? "") || (r2.error?.message ?? "");
-    err(`FAIL upgrade: ${install} exited ${r2.status ?? "?"}${why ? `: ${why}` : ""}. Fix: ${install}`);
-    return EXIT_FAIL;
-  }
-  const root = `${spawnSync5(npm, ["root", "-g"], { env: ui.ctx.env, encoding: "utf8", shell, windowsHide: true }).stdout ?? ""}`.trim();
-  const cli = path15.join(root, "context-mode", "cli.mjs");
-  if (!root || !existsSync20(cli)) {
-    err(`FAIL upgrade: ${cli} not found after ${install}. Fix: ${install}`);
-    return EXIT_FAIL;
-  }
-  progress2(ui, `running context-mode ${repairArgs.join(" ")}`);
-  const c3 = spawnSync5(process.execPath, [cli, ...repairArgs], { env: ui.ctx.env, stdio: "inherit", windowsHide: true });
-  return c3.status ?? (c3.signal === "SIGINT" ? EXIT_SIGINT : EXIT_FAIL);
-}
 async function runCommand(cmd, args, env) {
   let f2;
   try {
@@ -11413,7 +11381,7 @@ Run context-mode ${cmd} --help.`);
   try {
     if (cmd === "setup") return await setup(ui);
     if (cmd === "doctor") return await doctor(ui);
-    return await upgrade(ui);
+    return EXIT_USAGE;
   } catch (e) {
     err(`FAIL ${cmd}: ${e.message}. Fix: context-mode ${cmd} --debug, then report it (gh issue create --repo ${ISSUE_REPO})`);
     if (f2.debug) err(e.stack ?? "");

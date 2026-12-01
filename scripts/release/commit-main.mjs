@@ -8,6 +8,7 @@
 //             a forward commit that restores the generated paths from that release commit. No tag. main is never reset.
 // --before-push <shell command>: test seam, runs once before the first push.
 // Failure: one stderr line `release failed: <reason>` and exit 1.
+import { assertForkRemote, assertDisposableCheckout } from "./fork-remote.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -98,5 +99,6 @@ function rollback({ "rollback-to": sha, remote, "before-push": beforePush }) {
 }
 
 const args = parseArgs(process.argv.slice(2));
+try { assertForkRemote(args.remote); assertDisposableCheckout(); } catch (e) { fail(e.message); }
 if (args["rollback-to"] !== undefined) rollback(args);
 else release(args);

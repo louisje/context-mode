@@ -174,6 +174,19 @@ export function insertChunks(db: DbHandle, id: number, src: SourceDraft, chunks:
   }
 }
 
+// Caller owns the transaction. Preserve the source identity while replacing both indexes.
+export function replaceArticleChunks(raw: DatabaseSync, id: number, src: SourceDraft, chunks: Chunk[]): void {
+  deleteSourceChunks(raw, id);
+  const ins = raw.prepare(INSERT_CHUNK);
+  const tri = raw.prepare(INSERT_TRI);
+  for (const c of chunks) {
+    const title = c.title ?? "";
+    const rid = ins.run(id, src.sessionId, src.worktree, src.agent, c.ord, c.text, title).lastInsertRowid;
+    tri.run(rid, c.text, title);
+  }
+  raw.prepare("UPDATE sources SET bytes_total = ?, chunk_count = ? WHERE id = ?").run(chunks.reduce((n,c) => n+c.bytes,0), chunks.length,id);
+}
+
 // The chunks a delete reaches: one source by id, every source with one label, or all of them.
 export type ChunkScope = { sourceId: number } | { label: string } | "all";
 

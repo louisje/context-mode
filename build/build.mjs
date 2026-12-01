@@ -50,7 +50,7 @@ const SHA_ALPHABET = "0123456789abcdef";
 // §2.2 step 6 / impl/13 §5: the 3 command skills, copied verbatim (D-M6-arch-6: only these ship).
 const SKILLS_DIR = "skills";
 const SKILL_FILE = "SKILL.md";
-const COMMAND_SKILLS = Object.freeze(["ctx-stats", "ctx-doctor", "ctx-upgrade"]);
+const COMMAND_SKILLS = Object.freeze(["ctx-stats", "ctx-doctor"]);
 
 // impl/13 §2.2 step 2 table, rows whose entry exists (D-M0-8). Output paths are relative to outDir.
 // run.mjs and search.mjs are one entry; the file name picks the job (D-M3-X1-2).

@@ -1,5 +1,5 @@
 {
-  "name": "context-mode",
+  "name": "@louisje/context-mode",
   "version": "2.2.4",
   "type": "module",
   "description": "Context window saver for 11 coding agents. Local and free: sandboxed code execution, FTS5 search, session continuity.",
@@ -25,11 +25,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mksglu/context-mode.git"
+    "url": "git+https://github.com/louisje/context-mode.git"
   },
-  "homepage": "https://github.com/mksglu/context-mode#readme",
+  "homepage": "https://github.com/louisje/context-mode#readme",
   "bugs": {
-    "url": "https://github.com/mksglu/context-mode/issues"
+    "url": "https://github.com/louisje/context-mode/issues"
   },
   "scripts": {
     "build": "node scripts/v1-upgrade-stop.mjs",

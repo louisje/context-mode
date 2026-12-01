@@ -321,11 +321,11 @@ describe("PRD-v2 section 10: dispatch, replace and handle line (GP3, GP6)", () =
     assert.equal(src.length, 1);
   });
 
-  test("case B PreToolUse deny: reason names run.mjs next to the hook bundle (D-M3-arch-3)", async () => {
+  test("case B PreToolUse ask: reason names run.mjs next to the hook bundle (D-M3-arch-3)", async () => {
     const cmd = "curl https://example.com/data";
     const p = cc({ hook_event_name: "PreToolUse", agent_id: "sub-2", agent_type: "sheller", tool_name: "Bash", tool_input: { command: cmd } });
     const out = parsed(await handleHook("claude-code", p, env));
-    assert.equal(out.permissionDecision, "deny");
+    assert.equal(out.permissionDecision, "ask");
     const first = out.permissionDecisionReason.split("\n")[0];
     assert.ok(first.startsWith("node \""));
     assert.ok(first.includes(sep + "run.mjs\" " + Buffer.from(cmd).toString("base64url") + " "));
@@ -338,10 +338,10 @@ describe("PRD-v2 section 10: dispatch, replace and handle line (GP3, GP6)", () =
     assert.equal(out.permissionDecisionReason.includes("ctx_"), false);
   });
 
-  test("case A subagent (no agent file, inherits ctx tools): same deny as the main session", async () => {
+  test("case A subagent (no agent file, inherits ctx tools): advisory ask", async () => {
     const p = cc({ hook_event_name: "PreToolUse", agent_id: "sub-3", tool_name: "Bash", tool_input: { command: "curl https://example.com" } });
     const out = parsed(await handleHook("claude-code", p, env));
-    assert.equal(out.permissionDecision, "deny");
+    assert.equal(out.permissionDecision, "ask");
     assert.equal(out.permissionDecisionReason.startsWith("node "), false);
   });
 
@@ -847,7 +847,7 @@ describe("PRD-v2 section 10: dispatch, replace and handle line (GP3, GP6)", () =
 
   // D-CC-PWSH-1 (#1212): Claude Code 2.1.274 names its Windows shell tool "PowerShell" (binary: var Gt="PowerShell",
   // input {command: "The PowerShell command to execute", timeout?, description?, run_in_background?}). It is routed like Bash.
-  test("D-CC-PWSH-1 (#1212): claude-code PowerShell PreToolUse is decided like Bash (subagent curl deny, bounded read allowed)", async () => {
+  test("D-CC-PWSH-1 (#1212): claude-code PowerShell PreToolUse is decided like Bash (subagent curl ask, bounded read allowed)", async () => {
     const sub = { hook_event_name: "PreToolUse", agent_id: "sub-ps", tool_name: "PowerShell" };
     for (const cmd of ["curl https://example.com/data", "Invoke-WebRequest https://example.com/data"]) {
       const ps = parsed(await handleHook("claude-code", cc({ ...sub, tool_input: { command: cmd } }), env));
@@ -855,7 +855,7 @@ describe("PRD-v2 section 10: dispatch, replace and handle line (GP3, GP6)", () =
       assert.deepEqual(ps, bash, cmd);
     }
     const curl = parsed(await handleHook("claude-code", cc({ ...sub, tool_input: { command: "curl https://example.com/data" } }), env));
-    assert.equal(curl.permissionDecision, "deny");
+    assert.equal(curl.permissionDecision, "ask");
     assert.ok(curl.permissionDecisionReason.includes(CCP + "ctx_execute"), curl.permissionDecisionReason);
     assert.deepEqual(await handleHook("claude-code", cc({ hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command: "Get-Content big.log -TotalCount 2" } }), env), { stdout: "", exitCode: 0 });
   });
@@ -2014,11 +2014,11 @@ describe("PRD-v2 section 10: hook entry argv and stdin handling (GP7)", () => {
   });
 
   // D-M7-RR-1: curl is no longer denied on claude-code (run, then replace); WebFetch deny is kept.
-  test("claude-code WebFetch PreToolUse: native deny on stdout, exit 0", () => {
+  test("claude-code WebFetch PreToolUse: native ask on stdout, exit 0", () => {
     const p = { session_id: "e1", cwd: repo, hook_event_name: "PreToolUse", tool_name: "WebFetch", tool_input: { url: "https://example.com/a" } };
     const r = run(["--agent", "claude-code"], JSON.stringify(p));
     assert.equal(r.status, 0);
-    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
+    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask");
   });
 
   test("kiro UserPromptSubmit: stdout is empty (adapter rule A28)", () => {

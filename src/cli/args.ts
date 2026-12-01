@@ -5,9 +5,9 @@ import { SUPPORTED_AGENTS_LINE, UNSUPPORTED_SETUP_LINE } from "../core/ops/unsup
 import { unsupportedHostByName } from "../core/ops/unsupported-host.ts";
 import type { AgentId } from "../core/contracts/agents.ts";
 
-export type Command = "setup" | "doctor" | "upgrade";
-export const COMMANDS: readonly Command[] = ["setup", "doctor", "upgrade"];
-export const ALL_COMMANDS: readonly string[] = ["setup", "doctor", "upgrade", "server", "mcp", "hook", "help"];
+export type Command = "setup" | "doctor";
+export const COMMANDS: readonly Command[] = ["setup", "doctor"];
+export const ALL_COMMANDS: readonly string[] = ["setup", "doctor", "server", "mcp", "hook", "help"];
 export const AGENT_IDS: readonly AgentId[] = ADAPTERS.map((a) => a.id);
 
 export interface Flags {
@@ -20,7 +20,6 @@ const COMMON = ["--help", "-h", "--json", "--yes", "-y", "--no-input", "--debug"
 const FLAGS: Readonly<Record<Command, readonly string[]>> = {
   setup: [...COMMON, "--dry-run", "--list", "--remove", "--repair", "--print"],
   doctor: COMMON,
-  upgrade: [...COMMON, "--dry-run", "--tag"],
 };
 const VALUE_FLAGS = new Set(["--agents", "--tag", "--print"]);
 const TAG_RE = /^[a-z0-9][a-z0-9.+-]*$/i; // npm dist-tag or semver; never reaches a shell unquoted
@@ -125,7 +124,6 @@ export const HELP_MAIN = `Usage: context-mode <command> [options]
 Commands:
   setup                       Find your agents, show the plan, apply it, verify each agent
   doctor                      Check every agent; changes nothing
-  upgrade                     Install the newest context-mode from npm, then repair each agent
   server [--agent <id>]       Run the MCP server on stdio (alias: mcp)
   hook --agent <id>           Run one hook call: JSON on stdin, answer on stdout
   hook <platform> <event>     Old form of hook; still works, run context-mode setup to update it
@@ -162,7 +160,7 @@ Options:
   --list             Print every supported agent and its support level; change nothing
   --dry-run          Show the plan; change nothing
   --remove           Undo every setup run: put each touched file back
-  --repair           Apply again and verify (upgrade runs this)
+  --repair           Apply again and verify
   --print <id>       Print the manual step for one agent, paths filled in; change nothing
 ${COMMON_HELP}
 ${EXIT_CODES}
@@ -185,18 +183,5 @@ Examples:
   context-mode doctor --agents codex --json
   context-mode doctor --no-input
 `,
-  upgrade: `Usage: context-mode upgrade [options]
 
-Run npm i -g context-mode@<tag>, then the new version runs context-mode setup --repair.
-
-Options:
-  --tag <tag>        npm dist-tag or version to install (default: the dist-tag of this version)
-  --dry-run          Print the commands; run nothing
-${COMMON_HELP}
-${EXIT_CODES}
-Examples:
-  context-mode upgrade
-  context-mode upgrade --tag next --yes
-  context-mode upgrade --dry-run
-`,
 };

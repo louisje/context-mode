@@ -1,0 +1,39 @@
+name: Publish to GitHub Packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (must match a tag on this commit)
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.repository == 'louisje/context-mode'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@louisje'
+      - run: node scripts/ci-install.mjs
+      - name: Build and verify tagged package
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$(git rev-parse "refs/tags/v${VERSION}^{commit}")" = "$(git rev-parse HEAD)"
+          node build/build.mjs --out release-out --version "$VERSION"
+          npm run typecheck
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("release-out/package.json")); if(p.name!=="@louisje/context-mode" || p.publishConfig?.registry!=="https://npm.pkg.github.com" || p.version!==process.env.VERSION) process.exit(1)'
+      - run: node scripts/release/check-npm-tarball.mjs release-out
+      - name: Publish
+        working-directory: release-out
+        run: npm publish --registry=https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -4,7 +4,7 @@
 // other run takes the flag path and never waits for input (exit 2 when an answer is needed).
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { UNSUPPORTED_HOST_LINE } from "../core/ops/unsupported-host.ts";
@@ -24,7 +24,7 @@ export const EXIT_OK = 0;
 export const EXIT_FAIL = 1;
 export const EXIT_USAGE = 2;
 export const EXIT_SIGINT = 130;
-export const ISSUE_REPO = "mksglu/context-mode";
+export const ISSUE_REPO = "louisje/context-mode";
 const REPORT_DIR = "reports";
 const URL_BODY_MAX = 6000; // GitHub rejects very long prefilled URLs; the report file stays whole
 const NO_TTY = "an answer is needed and there is no TTY (or --no-input is set). Run again with --yes to apply, or with --dry-run to only see the plan.";
@@ -353,48 +353,6 @@ async function doctor(ui: Ui): Promise<number> {
   return worst;
 }
 
-/** D-US-1: 2.0.0-next.900 came from the "next" dist-tag, 2.0.1 from "latest"; upgrade stays on that channel. */
-function channelOf(version: string): string {
-  const dash = version.indexOf("-");
-  if (dash < 0) return "latest";
-  const pre = version.slice(dash + 1).split(".")[0];
-  return pre === "" ? "latest" : pre;
-}
-
-async function upgrade(ui: Ui): Promise<number> {
-  const { f } = ui;
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  const spec = `context-mode@${f.tag ?? channelOf(ui.env.version)}`; // --tag is checked against TAG_RE in args.ts
-  const install = `npm i -g ${spec}`;
-  const agentArgs = f.agents ? ["--agents", f.agents.join(",")] : [];
-  const repairArgs = ["setup", "--repair", "--yes", ...agentArgs, ...(f.json ? ["--json"] : []), ...(f.quiet ? ["--quiet"] : [])];
-  if (f.dryRun) { out(install); out(`context-mode ${repairArgs.join(" ")}`); return EXIT_OK; }
-  if (!f.yes) {
-    const p = ui.clack;
-    if (!p) { err(`context-mode: ${NO_TTY}`); return EXIT_USAGE; }
-    const ok = await p.confirm({ message: `Run ${install}, then context-mode setup --repair?` });
-    if (p.isCancel(ok)) return EXIT_SIGINT;
-    if (!ok) return EXIT_OK;
-  }
-  const shell = process.platform === "win32";
-  progress(ui, `running ${install}`);
-  const r = spawnSync(npm, ["i", "-g", spec], { env: ui.ctx.env, encoding: "utf8", shell, windowsHide: true });
-  if (r.status !== 0) {
-    const why = (`${r.stderr ?? ""}`.trim().split("\n").pop() ?? "") || (r.error?.message ?? "");
-    err(`FAIL upgrade: ${install} exited ${r.status ?? "?"}${why ? `: ${why}` : ""}. Fix: ${install}`);
-    return EXIT_FAIL;
-  }
-  const root = `${spawnSync(npm, ["root", "-g"], { env: ui.ctx.env, encoding: "utf8", shell, windowsHide: true }).stdout ?? ""}`.trim();
-  const cli = path.join(root, "context-mode", "cli.mjs");
-  if (!root || !existsSync(cli)) {
-    err(`FAIL upgrade: ${cli} not found after ${install}. Fix: ${install}`);
-    return EXIT_FAIL;
-  }
-  progress(ui, `running context-mode ${repairArgs.join(" ")}`);
-  const c = spawnSync(process.execPath, [cli, ...repairArgs], { env: ui.ctx.env, stdio: "inherit", windowsHide: true });
-  return c.status ?? (c.signal === "SIGINT" ? EXIT_SIGINT : EXIT_FAIL);
-}
-
 /** Entry for setup, doctor and upgrade. Returns the exit code; never throws. */
 export async function runCommand(cmd: Command, args: readonly string[], env: CliEnv): Promise<number> {
   let f: Flags;
@@ -416,7 +374,7 @@ export async function runCommand(cmd: Command, args: readonly string[], env: Cli
   try {
     if (cmd === "setup") return await setup(ui);
     if (cmd === "doctor") return await doctor(ui);
-    return await upgrade(ui);
+    return EXIT_USAGE;
   } catch (e) {
     err(`FAIL ${cmd}: ${(e as Error).message}. Fix: context-mode ${cmd} --debug, then report it (gh issue create --repo ${ISSUE_REPO})`);
     if (f.debug) err((e as Error).stack ?? "");

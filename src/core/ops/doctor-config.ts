@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
-  AGENT_ARG, D3_NO_SETUP_FIX, NATIVE_INSTALL, V1_REASON, D3_ROOT_DETAIL, D3_ROOT_FIX, MCP_ARGS_FIELD, MCP_COMMAND_FIELD, PLUGIN_CACHE_DIR_NAME, SERVER_ENTRY_FILE, SERVER_KEY, CODEX_FEATURES_HOOKS_KEY, CONFIG_TOML_FILE, D3_DETAIL, D3_PARTS, D4_REASON_JOIN,
+  FORK_NPM_PACKAGE, AGENT_ARG, D3_NO_SETUP_FIX, NATIVE_INSTALL, V1_REASON, D3_ROOT_DETAIL, D3_ROOT_FIX, MCP_ARGS_FIELD, MCP_COMMAND_FIELD, PLUGIN_CACHE_DIR_NAME, SERVER_ENTRY_FILE, SERVER_KEY, CODEX_FEATURES_HOOKS_KEY, CONFIG_TOML_FILE, D3_DETAIL, D3_PARTS, D4_REASON_JOIN,
   D5B_DETAIL, D5B_FIX, DOCTOR_FIX_UPGRADE, DOCTOR_LABEL, DOCTOR_PASS_DETAIL, HOOK_COMMAND_FIELD, HOOK_COMMAND_SEP,
   HOOK_ENTRY_FILE, HOOK_SCRIPT_SEPS, HOOK_GROUP_HOOKS_FIELD, HOOKS_JSON_FILE, HOOK_HOST_FILE, HOOK_MATCHER_FIELD, HOST_CONFIG_DIR_NAME, HOST_NODE_COMMAND, EXE_SUFFIX,
   HOOKS_KEY, MCP_ANY_MATCH, POST_TOOL_USE, KIRO_ACTION_FIELD, KIRO_TOOL_MATCHERS, KIRO_TRIGGER_FIELD, MATCHER_ALT, MATCHER_ANY, MATCHER_CLOSE, MATCHER_OPEN,
@@ -195,7 +195,7 @@ function opencodeEntrySpec(entry: unknown): unknown {
 export function isNativeOpencodeEntry(entry: unknown, key: string): boolean {
   const spec = opencodeEntrySpec(entry);
   if (typeof spec !== "string") return false;
-  return spec.startsWith(OPENCODE_NPM_SPEC_PREFIX) || (key === OPENCODE_PLUGINS_KEY && spec === SERVER_KEY);
+  return spec.startsWith(OPENCODE_NPM_SPEC_PREFIX) || (key === OPENCODE_PLUGINS_KEY && spec === FORK_NPM_PACKAGE);
 }
 function isOwnOpencodeEntry(entry: unknown, key: string, own: readonly string[]): boolean {
   const spec = opencodeEntrySpec(entry);
@@ -230,12 +230,12 @@ const OPENCODE_PROJECT_DIR = ".opencode"; // the project config dir OpenCode rea
 const OPENCODE_PLUGIN_EXTS = [".js", ".mjs", ".ts"];
 const OPENCODE_PLUGIN_INDEX = "index";
 const OPENCODE_DIR_FILE_MAX = 64 * 1024; // a re-export is one line; a large file is not a stub of ours
-const OWN_PLUGIN_MODULES = [SERVER_KEY, `${SERVER_KEY}/server`];
+const OWN_PLUGIN_MODULES = [FORK_NPM_PACKAGE, `${FORK_NPM_PACKAGE}/server`];
 
 const FILE_URL_PREFIX = "file://";
 const NODE_MODULES_DIR = "node_modules";
 const PACKAGE_JSON_FILE = "package.json";
-export const OPENCODE_PACKAGE_DIR_HINT = `${NODE_MODULES_DIR}/${SERVER_KEY}`; // named in the fix line when a dir file cannot resolve it
+export const OPENCODE_PACKAGE_DIR_HINT = `${NODE_MODULES_DIR}/${FORK_NPM_PACKAGE}`; // named in the fix line when a dir file cannot resolve it
 
 /** The plugins dir roots OpenCode reads: the config dir and <project>/.opencode (D-R54-OC-PLUGINS-DIR-1). D3 and setup share it. */
 export function opencodePluginDirs(configDir: string, worktree: string): string[] {
@@ -250,7 +250,7 @@ export function opencodeProjectDir(worktree: string): string {
 /** Node (and Bun) resolve a bare module name from node_modules next to the importing file or in a dir above it. */
 function packageResolves(fromDir: string): boolean {
   for (let d = fromDir; ; d = dirname(d)) {
-    if (existsSync(join(d, NODE_MODULES_DIR, SERVER_KEY, PACKAGE_JSON_FILE))) return true;
+    if (existsSync(join(d, NODE_MODULES_DIR, FORK_NPM_PACKAGE, PACKAGE_JSON_FILE))) return true;
     if (dirname(d) === d) return false;
   }
 }
@@ -437,7 +437,7 @@ function readJson(file: string): Record<string, unknown> | undefined {
 }
 function ownEntry(doc: Record<string, unknown> | undefined, key: string): unknown {
   const map = doc?.[key];
-  return typeof map === "object" && map !== null ? (map as Record<string, unknown>)[SERVER_KEY] : undefined;
+  return typeof map === "object" && map !== null ? (map as Record<string, unknown>)[FORK_NPM_PACKAGE] : undefined;
 }
 function checkOmpInstall(env: NodeJS.ProcessEnv, home: string): DoctorRow {
   const dir = ompPluginsDirOf(env, home);

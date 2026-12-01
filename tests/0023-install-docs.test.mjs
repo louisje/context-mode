@@ -67,9 +67,9 @@ describe("ADR-0023 install pages: lines and pages", { concurrency: CONC }, () =>
   });
 
   test("install-docs: npm install of context-mode uses the plain name, @next fails", () => {
-    const bad = checkLines("n.md", ["```sh", "npm i -g context-mode@next", "npm install -g context-mode@next && context-mode setup", "```"].join("\n")).join("\n");
+    const bad = checkLines("n.md", ["```sh", "npm i -g @louisje/context-mode@next", "npm install -g context-mode@next && context-mode setup", "```"].join("\n")).join("\n");
     assert.ok(bad.includes("n.md:2 npm install") && bad.includes("n.md:3 npm install"), bad);
-    assert.deepEqual(checkLines("n.md", ["```sh", "npm i -g context-mode && context-mode setup", "npm uninstall -g context-mode", "```"].join("\n")), []);
+    assert.deepEqual(checkLines("n.md", ["```sh", "npm i -g @louisje/context-mode && context-mode setup", "npm uninstall -g context-mode", "```"].join("\n")), []);
   });
 
   test("install-docs: the root README fences pass", () => {
@@ -81,11 +81,11 @@ describe("ADR-0023 install pages: lines and pages", { concurrency: CONC }, () =>
     const bad = checkLines("f.md", ["```sh", "context-mode setup --yes --agents codex", "context-mode setup --everything", "context-mode doctor --fix-all", "```"].join("\n")).join("\n");
     assert.ok(!bad.includes("f.md:2"), bad);
     assert.ok(bad.includes("f.md:3 unknown flag --everything") && bad.includes("f.md:4 unknown flag --fix-all"), bad);
-    assert.deepEqual(checkLines("f.md", ["```sh", "context-mode setup --remove && npm rm -g context-mode", "context-mode upgrade --tag next --dry-run", "```"].join("\n")), []);
+    assert.deepEqual(checkLines("f.md", ["```sh", "context-mode setup --remove && npm rm -g @louisje/context-mode", "context-mode upgrade --tag next --dry-run", "```"].join("\n")), []);
   });
 
   test("install-docs: page rules for the install page and the agent pages", () => {
-    const good = "Node 24.15.0\n```sh\nnpm i -g context-mode && context-mode setup\ncontext-mode setup --remove && npm rm -g context-mode\n```\n";
+    const good = "Node 24.15.0\n```sh\nnpm i -g @louisje/context-mode && context-mode setup\ncontext-mode setup --remove && npm rm -g @louisje/context-mode\n```\n";
     assert.deepEqual(checkPages({ "README.md": good, "codex.md": "run context-mode setup\n" }), []);
     const out = checkPages({ "README.md": "nothing", "codex.md": "## Install\n" }).join("\n");
     for (const s of ["README.md needs Node 24.15.0", "README.md needs the two-command install", "README.md needs the uninstall command", "codex.md needs context-mode setup"]) assert.ok(out.includes(s), s + "\n" + out);
@@ -104,19 +104,19 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
   const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
   const read = (...p) => readFileSync(path.join(REPO, ...p), "utf8");
 
-  const NPM = ["npm i -g context-mode", "context-mode setup --agents"];
+  const NPM = ["npm i -g @louisje/context-mode", "context-mode setup --agents"];
   // id -> [install block lines, update block lines]
   const NATIVE = {
-    "claude-code": [["claude plugin marketplace add mksglu/context-mode", "claude plugin install context-mode@context-mode"], ["claude plugin update context-mode@context-mode"]],
-    codex: [["codex plugin marketplace add mksglu/context-mode", "codex plugin add context-mode@context-mode"], ["codex plugin marketplace upgrade context-mode"]],
-    gemini: [["gemini extensions install https://github.com/mksglu/context-mode"], ["gemini extensions update context-mode"]],
-    qwen: [["qwen extensions install https://github.com/mksglu/context-mode:context-mode"], ["qwen extensions update context-mode"]],
-    zcode: [["zcode plugins marketplace add mksglu/context-mode", "zcode plugins install context-mode@context-mode"], ["zcode plugins update context-mode@context-mode"]],
-    pi: [["pi install npm:context-mode"], ["pi update --extensions"]],
+    "claude-code": [["claude plugin marketplace add louisje/context-mode", "claude plugin install context-mode@context-mode"], ["claude plugin update context-mode@context-mode"]],
+    codex: [["codex plugin marketplace add louisje/context-mode", "codex plugin add context-mode@context-mode"], ["codex plugin marketplace upgrade context-mode"]],
+    gemini: [["gemini extensions install https://github.com/louisje/context-mode"], ["gemini extensions update context-mode"]],
+    qwen: [["qwen extensions install https://github.com/louisje/context-mode:context-mode"], ["qwen extensions update context-mode"]],
+    zcode: [["zcode plugins marketplace add louisje/context-mode", "zcode plugins install context-mode@context-mode"], ["zcode plugins update context-mode@context-mode"]],
+    pi: [["pi install npm:@louisje/context-mode"], ["pi update --extensions"]],
     // D-OC2-NATIVE-CMD-1: OpenCode 2 first (@opencode/cli 2.2.5: `plugin add`, `plugin update`); the 1.19 form is a plain line after the block.
-    opencode: [["opencode plugin add context-mode"], ["opencode plugin update"]],
+    opencode: [["opencode plugin add @louisje/context-mode"], ["opencode plugin update"]],
     // ADR-0026 M8 (D-OMP-DOCS-1): OMP's own verbs [run omp-r65-platform.md §7].
-    omp: [["omp plugin install context-mode"], ["omp plugin upgrade context-mode"]],
+    omp: [["omp plugin install @louisje/context-mode"], ["omp plugin upgrade @louisje/context-mode"]],
   };
   const FALLBACK = ["copilot-cli", "vscode", "kiro"];
 
@@ -131,19 +131,19 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
   test("install-native: a host with no native step opens with the npm fallback and updates with context-mode upgrade", () => {
     for (const id of FALLBACK) {
       const blocks = fencedBlocks(installSection(read("docs", "install", `${id}.md`)));
-      assert.deepEqual(blocks[0], ["npm i -g context-mode", `context-mode setup --agents ${id}`], `${id}.md first block`);
-      assert.deepEqual(blocks[1], ["context-mode upgrade"], `${id}.md second block`);
+      assert.deepEqual(blocks[0], ["npm i -g @louisje/context-mode", `context-mode setup --agents ${id}`], `${id}.md first block`);
+      assert.deepEqual(blocks[1], ["npm i -g @louisje/context-mode", "context-mode setup --repair"], `${id}.md second block`);
     }
   });
 
-  // D-OC2-NATIVE-CMD-1 (owner side, real @opencode/cli 2.2.5 in a temp HOME): `opencode plugin context-mode --global` is
+  // D-OC2-NATIVE-CMD-1 (owner side, real @opencode/cli 2.2.5 in a temp HOME): `opencode plugin @louisje/context-mode --global` is
   // 'Unknown subcommand "context-mode" for "opencode plugin"' plus 'Unrecognized flag: --global' on 2.x; it is the 1.19 form.
   test("install-native: opencode.md opens with the OpenCode 2 command and names the 1.19 form on its own line", () => {
     const page = read("docs", "install", "opencode.md");
-    assert.equal(OPENCODE2_INSTALL, "opencode plugin add context-mode");
+    assert.equal(OPENCODE2_INSTALL, "opencode plugin add @louisje/context-mode");
     const install = installSection(page);
-    assert.ok(install.split("\n").some((l) => l.includes("1.19") && l.includes("opencode plugin context-mode --global")), "1.19 line");
-    assert.ok(install.split("\n").some((l) => l.includes("1.19") && l.includes("opencode plugin context-mode --global --force")), "1.19 update line");
+    assert.ok(install.split("\n").some((l) => l.includes("1.19") && l.includes("opencode plugin @louisje/context-mode --global")), "1.19 line");
+    assert.ok(install.split("\n").some((l) => l.includes("1.19") && l.includes("opencode plugin @louisje/context-mode --global --force")), "1.19 update line");
     const remove = page.slice(page.indexOf("\n## Remove\n"));
     assert.equal(fencedBlocks(remove)[0][0], "opencode plugin remove context-mode", "native remove first");
   });
@@ -154,18 +154,18 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
   });
 
   test("install-native: checkOpencodeCommands fails the 1.19 form as the OpenCode 2 line, in a fence, a table row and the reply", () => {
-    const fence = "# x\n\n## Install\n\n```sh\nopencode plugin context-mode --global\n```\n\nOpenCode 1.19: `opencode plugin context-mode --global`\n";
+    const fence = "# x\n\n## Install\n\n```sh\nopencode plugin @louisje/context-mode --global\n```\n\nOpenCode 1.19: `opencode plugin @louisje/context-mode --global`\n";
     const out = checkOpencodeCommands({ "docs/install/opencode.md": fence }).join("\n");
     assert.ok(out.includes("docs/install/opencode.md:6"), out);
     assert.ok(!out.includes("opencode.md:9"), "a line that names 1.19 is the 1.19 form, allowed: " + out);
     assert.ok(out.includes("first install line"), out);
-    const row = "| OpenCode | `opencode plugin context-mode --global` | `opencode plugin context-mode --global --force` |\n";
+    const row = "| OpenCode | `opencode plugin @louisje/context-mode --global` | `opencode plugin @louisje/context-mode --global --force` |\n";
     assert.equal(checkOpencodeCommands({ "README.md": row }).length, 1, "one row, one finding");
-    assert.deepEqual(checkOpencodeCommands({ "README.md": "| OpenCode | `opencode plugin add context-mode` (1.19: `opencode plugin context-mode --global`) | `opencode plugin update` |\n" }), []);
+    assert.deepEqual(checkOpencodeCommands({ "README.md": "| OpenCode | `opencode plugin add @louisje/context-mode` (1.19: `opencode plugin @louisje/context-mode --global`) | `opencode plugin update` |\n" }), []);
   });
 
   test("install-native: checkNativePages fails an opencode page whose first block is the 1.19 form", () => {
-    const bad = "# Install context-mode v2 on OpenCode\n\n## Install\n\n```sh\nopencode plugin context-mode --global\n```\n\n```sh\nopencode plugin update\n```\n\nCheck: `context-mode doctor`\n";
+    const bad = "# Install context-mode v2 on OpenCode\n\n## Install\n\n```sh\nopencode plugin @louisje/context-mode --global\n```\n\n```sh\nopencode plugin update\n```\n\nCheck: `context-mode doctor`\n";
     assert.ok(checkNativePages({ "opencode.md": bad }).join("\n").includes("OpenCode 2 command"), "first block must be the OpenCode 2 command");
   });
 
@@ -184,13 +184,13 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
     assert.ok(NATIVE_HOSTS.includes("omp"), "NATIVE_HOSTS has omp");
     assert.ok(existsSync(path.join(REPO, "docs", "install", "omp.md")), "docs/install/omp.md exists");
     const page = read("docs", "install", "omp.md");
-    for (const c of ["curl -fsSL https://omp.sh/install | sh", "irm https://omp.sh/install.ps1 | iex", "omp plugin install context-mode",
-      "omp plugin upgrade context-mode", "omp update", "omp plugin uninstall context-mode"]) assert.ok(fencedBlocks(page).flat().includes(c), `omp.md fence: ${c}`);
-    assert.equal(fencedBlocks(page.slice(page.indexOf("\n## Remove\n")))[0][0], "omp plugin uninstall context-mode", "native remove first");
-    for (const bad of ["npm:context-mode", "context-mode@next", "#release", "PI_CODING_AGENT_DIR"]) assert.ok(!page.includes(bad), `omp.md has ${bad}`);
+    for (const c of ["curl -fsSL https://omp.sh/install | sh", "irm https://omp.sh/install.ps1 | iex", "omp plugin install @louisje/context-mode",
+      "omp plugin upgrade @louisje/context-mode", "omp update", "omp plugin uninstall @louisje/context-mode"]) assert.ok(fencedBlocks(page).flat().includes(c), `omp.md fence: ${c}`);
+    assert.equal(fencedBlocks(page.slice(page.indexOf("\n## Remove\n")))[0][0], "omp plugin uninstall @louisje/context-mode", "native remove first");
+    for (const bad of ["npm:@louisje/context-mode", "context-mode@next", "#release", "PI_CODING_AGENT_DIR"]) assert.ok(!page.includes(bad), `omp.md has ${bad}`);
     const list = read("docs", "install", "README.md");
     assert.ok(list.includes("11 agents") && !list.includes("10 agents"), "docs/install/README.md says 11 agents");
-    assert.ok(list.includes("| OMP | `omp plugin install context-mode` | `omp plugin upgrade context-mode` |"), "docs/install/README.md OMP row");
+    assert.ok(list.includes("| OMP | `omp plugin install @louisje/context-mode` | `omp plugin upgrade @louisje/context-mode` |"), "docs/install/README.md OMP row");
   });
 
   // ADR-0026 M8 (D-OMP-DOCS-1): the architecture docs name OMP as the 11th agent with its own verbs.
@@ -212,7 +212,7 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
   });
 
   test("install-native: checkNativePages fails a page that opens with the npm route on a native host, or lacks check or update", () => {
-    const bad = "# Install context-mode v2 on Codex\n\n## Install\n\n```sh\nnpm i -g context-mode\ncontext-mode setup --agents codex\n```\n\n## What setup changes\n";
+    const bad = "# Install context-mode v2 on Codex\n\n## Install\n\n```sh\nnpm i -g @louisje/context-mode\ncontext-mode setup --agents codex\n```\n\n## What setup changes\n";
     const out = checkNativePages({ "codex.md": bad }).join("\n");
     for (const s of ["codex.md first block is the npm route", "codex.md needs an update block", "codex.md needs Check: `context-mode doctor`"]) assert.ok(out.includes(s), s + "\n" + out);
     const fb = checkNativePages({ "kiro.md": bad.replace("Codex", "Kiro") }).join("\n");
@@ -242,20 +242,20 @@ describe("ADR-0023 native install commands per host", { concurrency: CONC }, () 
 
   test("install-native: checkPlainCommands fails each old form and passes the plain commands", () => {
     const old = {
-      "a.md": "```sh\nclaude plugin marketplace add mksglu/context-mode#release\n```",
-      "b.md": "| Codex | `codex plugin marketplace add mksglu/context-mode@release` |",
-      "c.md": "`gemini extensions install https://github.com/mksglu/context-mode --ref release`",
-      "d.md": "```sh\nnpm i -g context-mode@next\n```",
+      "a.md": "```sh\nclaude plugin marketplace add louisje/context-mode#release\n```",
+      "b.md": "| Codex | `codex plugin marketplace add louisje/context-mode@release` |",
+      "c.md": "`gemini extensions install https://github.com/louisje/context-mode --ref release`",
+      "d.md": "```sh\nnpm i -g @louisje/context-mode@next\n```",
       "e.md": "Until v2 is on `main`, `main` holds the old build.",
-      "f.md": "After v2 is on main: `claude plugin marketplace add mksglu/context-mode`",
+      "f.md": "After v2 is on main: `claude plugin marketplace add louisje/context-mode`",
     };
     for (const [name, text] of Object.entries(old)) assert.equal(checkPlainCommands({ [name]: text }).length, 1, name + " must fail");
     assert.equal(OLD_FORMS.length, 6);
     const plain = {
-      "a.md": "```sh\nclaude plugin marketplace add mksglu/context-mode\nclaude plugin install context-mode@context-mode\n```",
-      "b.md": "| Codex | `codex plugin marketplace add mksglu/context-mode`, then `codex plugin add context-mode@context-mode` |",
-      "c.md": "`gemini extensions install https://github.com/mksglu/context-mode`",
-      "d.md": "```sh\nqwen extensions install https://github.com/mksglu/context-mode:context-mode\npi install npm:context-mode\nnpm i -g context-mode\n```",
+      "a.md": "```sh\nclaude plugin marketplace add louisje/context-mode\nclaude plugin install context-mode@context-mode\n```",
+      "b.md": "| Codex | `codex plugin marketplace add louisje/context-mode`, then `codex plugin add context-mode@context-mode` |",
+      "c.md": "`gemini extensions install https://github.com/louisje/context-mode`",
+      "d.md": "```sh\nqwen extensions install https://github.com/louisje/context-mode:context-mode\npi install npm:@louisje/context-mode\nnpm i -g @louisje/context-mode\n```",
     };
     assert.deepEqual(checkPlainCommands(plain), []);
   });
@@ -277,11 +277,11 @@ describe("ADR-0023 pi and Gemini pages", { concurrency: CONC }, () => {
 
   test("gemini guide installs with the extension (method 1)", () => {
     const md = read("docs/install/gemini.md");
-    assert.ok(section(md, "Install").includes("gemini extensions install https://github.com/mksglu/context-mode"));
+    assert.ok(section(md, "Install").includes("gemini extensions install https://github.com/louisje/context-mode"));
     assert.doesNotMatch(md, /It does not work yet/);
     assert.match(md, /gemini extensions update context-mode/);
     assert.match(md, /gemini extensions uninstall context-mode/);
-    assert.match(read("docs/install/README.md"), /\| Gemini CLI \| `gemini extensions install https:\/\/github\.com\/mksglu\/context-mode` \| `gemini extensions update context-mode` \|/);
+    assert.match(read("docs/install/README.md"), /\| Gemini CLI \| `gemini extensions install https:\/\/github\.com\/louisje\/context-mode` \| `gemini extensions update context-mode` \|/);
   });
 
   test("pi guide does not claim a missing package.json or a /ctx-doctor command in Pi", () => {
@@ -305,7 +305,7 @@ describe("ADR-0023 Qwen and Kiro pages", { concurrency: CONC }, () => {
   // D-FU-RM-QWEN-2 and D-FU-RM-KIRO-2: install guide text for Qwen Code and Kiro must match the release build.
 
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  const INSTALL = "qwen extensions install https://github.com/mksglu/context-mode:context-mode";
+  const INSTALL = "qwen extensions install https://github.com/louisje/context-mode:context-mode";
 
   test("qwen guide installs with the extension (method 1), which registers the server and the hooks", () => {
     const md = read("docs/install/qwen.md");
@@ -316,7 +316,7 @@ describe("ADR-0023 Qwen and Kiro pages", { concurrency: CONC }, () => {
     assert.match(md, /qwen extensions uninstall context-mode/);
     assert.match(md, /qwen extensions update context-mode/);
     const readme = read("docs/install/README.md");
-    assert.match(readme, /\| Qwen Code \| `qwen extensions install https:\/\/github\.com\/mksglu\/context-mode:context-mode` \| `qwen extensions update context-mode` \|/, "README row for Qwen Code does not name the extension command");
+    assert.match(readme, /\| Qwen Code \| `qwen extensions install https:\/\/github\.com\/louisje\/context-mode:context-mode` \| `qwen extensions update context-mode` \|/, "README row for Qwen Code does not name the extension command");
   });
 
   test("kiro guide does not claim the release hook file uses PromptSubmit or that hook.mjs drops UserPromptSubmit", () => {
@@ -357,17 +357,17 @@ describe("ADR-0023 simple wording", { concurrency: CONC }, () => {
   });
 
   test("install-docs-simple: the simple forms pass", () => {
-    const ok = ["```sh", "npm i -g context-mode", "context-mode setup", "context-mode setup --agents codex",
-      "context-mode setup --print codex", "claude plugin marketplace add mksglu/context-mode", "context-mode doctor", "```"].join("\n");
+    const ok = ["```sh", "npm i -g @louisje/context-mode", "context-mode setup", "context-mode setup --agents codex",
+      "context-mode setup --print codex", "claude plugin marketplace add louisje/context-mode", "context-mode doctor", "```"].join("\n");
     assert.deepEqual(checkSimpleLines("ok.md", ok), []);
   });
 
   test("install-docs-simple: every page has the two-command path or setup --agents", () => {
-    const two = "```sh\nnpm i -g context-mode\ncontext-mode setup\n```\n";
+    const two = "```sh\nnpm i -g @louisje/context-mode\ncontext-mode setup\n```\n";
     // A full agent page (the next test covers --print and --remove); this test is about the install command only.
     const full = "```sh\ncontext-mode setup --agents codex\n```\ncontext-mode setup --print codex\ncontext-mode setup --remove --agents codex\n";
     assert.deepEqual(checkSimplePages({ "README.md": two, "codex.md": full }), []);
-    const out = checkSimplePages({ "README.md": "```sh\nnpm i -g context-mode\n```\n", "codex.md": "run context-mode setup\n" }).join("\n");
+    const out = checkSimplePages({ "README.md": "```sh\nnpm i -g @louisje/context-mode\n```\n", "codex.md": "run context-mode setup\n" }).join("\n");
     assert.ok(out.includes("README.md needs the two-command path"), out);
     assert.ok(out.includes("codex.md needs the two-command path or context-mode setup --agents"), out);
   });

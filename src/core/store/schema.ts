@@ -151,6 +151,15 @@ UPDATE sources SET unit_lo = g.lo, unit_hi = g.hi
   WHERE g.source_id = sources.id;
 `;
 
+// Fork v8: lossless converted articles, scoped through their source rows.
+export const DDL_V8 = `
+CREATE TABLE fetched_articles (source_id INTEGER PRIMARY KEY, origin TEXT NOT NULL, url TEXT NOT NULL, document TEXT NOT NULL);
+CREATE INDEX idx_fetched_articles_origin ON fetched_articles(origin);
+CREATE TRIGGER fetched_articles_delete AFTER DELETE ON sources BEGIN
+  DELETE FROM fetched_articles WHERE source_id = OLD.id;
+END;
+`;
+
 // Ascending by version; step N brings the DB from N-1 to N.
 const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 1, sql: DDL },
@@ -160,6 +169,7 @@ const MIGRATIONS: ReadonlyArray<{ version: number; sql: string }> = [
   { version: 5, sql: DDL_V5 },
   { version: 6, sql: DDL_V6 },
   { version: 7, sql: DDL_V7 },
+  { version: 8, sql: DDL_V8 },
 ];
 
 export function applyMigrations(db: DatabaseSync, fromVersion: number): void {

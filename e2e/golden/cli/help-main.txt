@@ -3,7 +3,6 @@ Usage: context-mode <command> [options]
 Commands:
   setup                       Find your agents, show the plan, apply it, verify each agent
   doctor                      Check every agent; changes nothing
-  upgrade                     Install the newest context-mode from npm, then repair each agent
   server [--agent <id>]       Run the MCP server on stdio (alias: mcp)
   hook --agent <id>           Run one hook call: JSON on stdin, answer on stdout
   hook <platform> <event>     Old form of hook; still works, run context-mode setup to update it

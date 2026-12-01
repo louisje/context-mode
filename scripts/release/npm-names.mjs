@@ -9,15 +9,14 @@
 //   node npm-names.mjs plan --tag T [--pkg dir] [--config f]        print the publish commands, one per line
 //   node npm-names.mjs shim --name N --main M --version V --out dir [--bin b ...] [--pkg dir]   write one shim package
 //   node npm-names.mjs publish-shims --pkg dir --version V --tag T [--config f] [--dry-run]
-//        write each shim next to <pkg>, skip a name@version that npm already has, npm publish the rest.
-import { spawnSync } from "node:child_process";
+//        write each shim next to <pkg> in dry-run only; actual publication is disabled.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_CONFIG = fileURLToPath(new URL("./npm-names.json", import.meta.url));
 export const BIN = "context-mode"; // ADR-0019 D1: the bin name in every config
-export const PUBLISH_ARGS = ["publish", "--provenance", "--access", "public", "--tag"];
+export const PUBLISH_ARGS = ["publish", "--registry=https://npm.pkg.github.com", "--tag"];
 const NAME_RE = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 
 export class NpmNamesError extends Error {}
@@ -131,9 +130,6 @@ function flags(argv) {
   return f;
 }
 
-const sh = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: "utf8", shell: process.platform === "win32" });
-const published = (name, version) => (sh("npm", ["view", `${name}@${version}`, "version"]).stdout ?? "").trim() === version;
-
 export function main(argv) {
   const [cmd, ...rest] = argv;
   const f = flags(rest);
@@ -149,13 +145,11 @@ export function main(argv) {
     const c = cfg();
     const pkg = f.pkg ?? "release-out";
     if (c.shims.length === 0) { console.log("npm-names: no shims in the config"); return 0; }
+    if (!f.dryRun) { console.error("npm-names: shim publication disabled in this fork; use the GitHub Packages workflow"); return 1; }
     for (const step of plan(c, { tag: f.tag, pkg }).slice(1)) {
       const s = c.shims.find((x) => x.name === step.name);
       writeShim({ name: s.name, main: c.main, version: f.version, bins: s.bins, out: path.resolve(step.cwd), pkg: path.resolve(pkg) });
-      if (f.dryRun) { console.log("dry-run: " + renderPlan([step]).trim()); continue; }
-      if (published(s.name, f.version)) { console.log(`npm-names: ${s.name}@${f.version} is on npm, skip`); continue; }
-      const r = spawnSync(step.argv[0], step.argv.slice(1), { cwd: step.cwd, stdio: "inherit", shell: process.platform === "win32" });
-      if (r.status !== 0) { console.error(`npm-names: npm publish of ${s.name} failed`); return 1; }
+      console.log("dry-run: " + renderPlan([step]).trim());
     }
     return 0;
   }

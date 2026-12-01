@@ -69,7 +69,7 @@ describe("ADR-0018 build: release-out tree", () => {
 
   // impl/13 §2.2 steps 4, 6, 8 (DEVIATIONS D-M6-arch-3, D-M6-B2-1).
   const MANIFESTS = [".claude-plugin/plugin.json", "gemini-extension.json", "qwen-extension.json", "copilot/plugin.json"];
-  const SKILLS = ["ctx-stats", "ctx-doctor", "ctx-upgrade"];
+  const SKILLS = ["ctx-stats", "ctx-doctor"];
 
   test("[M6] build/version-flag: --version lands in every manifest; no flag keeps 0.0.0-dev", (t) => {
     const dev = build(t);
@@ -461,10 +461,11 @@ describe("ADR-0018 build: manifests", () => {
       exports: { ".": "./opencode/plugin.js", "./server": "./opencode/plugin.js" }, // D-OC2-SETUP-1: the OpenCode 2 loader reads exports["./server"]
       files: D1_FILES,
       main: "./opencode/plugin.js", // ADR-0023 D-NI-OPENCODE-1
-      name: "context-mode",
+      name: "@louisje/context-mode",
+      publishConfig: { registry: "https://npm.pkg.github.com" },
       omp: { extensions: ["./omp/index.js"] }, // ADR-0026 D-OMP-MANIFEST-1: OMP reads its own key; pi key unchanged
       pi: { extensions: ["./pi/index.js"], skills: ["./pi/skills"] },
-      repository: { type: "git", url: "git+https://github.com/mksglu/context-mode.git" },
+      repository: { type: "git", url: "git+https://github.com/louisje/context-mode.git" },
       type: "module",
       version: "2.0.0",
     });
@@ -474,10 +475,10 @@ describe("ADR-0018 build: manifests", () => {
   test("assertOutPackageJson throws on dependencies, scripts, private or any other key", () => {
     const ok = {
       ...META,
-      name: "context-mode", version: "2.0.0", type: "module", bin: { "context-mode": "cli.mjs" }, engines: { node: ">=24.15.0" },
+      name: "@louisje/context-mode", publishConfig: { registry: "https://npm.pkg.github.com" }, version: "2.0.0", type: "module", bin: { "context-mode": "cli.mjs" }, engines: { node: ">=24.15.0" },
       files: D1_FILES, main: "./opencode/plugin.js", exports: { ".": "./opencode/plugin.js", "./server": "./opencode/plugin.js" }, pi: { extensions: ["./pi/index.js"], skills: ["./pi/skills"] },
       omp: { extensions: ["./omp/index.js"] },
-      repository: { type: "git", url: "git+https://github.com/mksglu/context-mode.git" },
+      repository: { type: "git", url: "git+https://github.com/louisje/context-mode.git" },
     };
     assert.doesNotThrow(() => assertOutPackageJson(ok));
     assert.throws(() => assertOutPackageJson({ ...ok, dependencies: { "better-sqlite3": "1.0.0" } }), /dependencies/);
@@ -557,9 +558,9 @@ describe("ADR-0018 build: package metadata and dependency use", () => {
   });
 
   test("package-meta: homepage, repository, bugs name this repo in npm-normal form", () => {
-    assert.equal(pkg.homepage, "https://github.com/mksglu/context-mode#readme");
-    assert.deepEqual(pkg.repository, { type: "git", url: "git+https://github.com/mksglu/context-mode.git" });
-    assert.deepEqual(pkg.bugs, { url: "https://github.com/mksglu/context-mode/issues" });
+    assert.equal(pkg.homepage, "https://github.com/louisje/context-mode#readme");
+    assert.deepEqual(pkg.repository, { type: "git", url: "git+https://github.com/louisje/context-mode.git" });
+    assert.deepEqual(pkg.bugs, { url: "https://github.com/louisje/context-mode/issues" });
   });
 
   test("package-meta: release package.json carries the dev package.json fields, never a hand copy", (t) => {
@@ -643,7 +644,7 @@ describe("ADR-0019 build: host skills", () => {
 
 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+  const SKILLS = ["ctx-doctor", "ctx-stats"];
   const SOURCE = Object.fromEntries(SKILLS.map((s) => [s, readFileSync(path.join(REPO, "skills", s, "SKILL.md"), "utf8")]));
 
   // One build for both tests. --generated-only first, as the CI gate does: parallel test files that build too would
@@ -863,10 +864,11 @@ describe("ADR-0019 build: npm package", () => {
       exports: { ".": "./opencode/plugin.js", "./server": "./opencode/plugin.js" }, // D-OC2-SETUP-1: the OpenCode 2 loader reads exports["./server"]
       files: top,
       main: "./opencode/plugin.js", // ADR-0023 D-NI-OPENCODE-1: OpenCode imports the plugin by package name
-      name: "context-mode",
+      name: "@louisje/context-mode",
+      publishConfig: { registry: "https://npm.pkg.github.com" },
       omp: { extensions: ["./omp/index.js"] }, // ADR-0026 D-OMP-MANIFEST-1
       pi: { extensions: ["./pi/index.js"], skills: ["./pi/skills"] },
-      repository: { type: "git", url: "git+https://github.com/mksglu/context-mode.git" }, // D-RN-REPO-1
+      repository: { type: "git", url: "git+https://github.com/louisje/context-mode.git" }, // D-RN-REPO-1
       type: "module",
       version: "2.0.0",
     });
@@ -951,7 +953,7 @@ describe("ADR-0019 build: npm package", () => {
     const p = spawnSync(NPM, ["pack", "--json", "--pack-destination", (spawnSync("mkdir", ["-p", dest]), dest)], { cwd: out, encoding: "utf8", shell: process.platform === "win32" });
     assert.equal(p.status, 0, p.stderr);
     const [info] = JSON.parse(p.stdout);
-    assert.equal(info.name, "context-mode");
+    assert.equal(info.name, "@louisje/context-mode");
     assert.equal(info.version, "2.0.0");
     const listed = info.files.map((f) => f.path).sort();
     const expected = [...sums().map(([n]) => n), "SHA256SUMS"].sort();
@@ -1070,7 +1072,7 @@ describe("ADR-0023 build: native host manifests", () => {
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
   const VERSION = "2.0.0";
-  const COMMAND_SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+  const COMMAND_SKILLS = ["ctx-doctor", "ctx-stats"];
   let scratch;
   let pkg; // the unpacked npm tarball (package/)
   let main; // the main-branch tree written from it
@@ -1331,7 +1333,7 @@ describe("ADR-0023 build: hook templates in docs", () => {
 
   test("claude-code guide states the native marketplace command (ADR-0023) and the claude mcp add limit", () => {
     const guide = read("docs/install/claude-code.md");
-    assert.match(guide, /claude plugin marketplace add mksglu\/context-mode/, "guide: no native marketplace command");
+    assert.match(guide, /claude plugin marketplace add louisje\/context-mode/, "guide: no native marketplace command");
     assert.match(guide, /claude mcp add/, "guide: no claude mcp add limit");
   });
 });

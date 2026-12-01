@@ -6,8 +6,8 @@
 // Contributors build with `npm run build:release` (node build/build.mjs --out release-out). Not in the release tree.
 const lines = [
   "context-mode 2 updates with your agent's own install command.",
-  "For a global npm install: npm i -g context-mode",
-  "Guide: https://github.com/mksglu/context-mode/blob/main/docs/install/README.md",
+  "For a global npm install: npm i -g @louisje/context-mode --registry=https://npm.pkg.github.com",
+  "Guide: https://github.com/louisje/context-mode/blob/main/docs/install/README.md",
   "To build this checkout: npm run build:release (node build/build.mjs --out release-out)",
 ];
 process.stderr.write(lines.join("\n") + "\n");

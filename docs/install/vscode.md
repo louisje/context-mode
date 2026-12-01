@@ -3,19 +3,20 @@
 ## Install
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents vscode
 ```
 
 Update:
 
 ```sh
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 ```
 
 Check: `context-mode doctor`
 
-VS Code (Copilot) has no install command of its own that takes the package, so setup is the install path here. `npm i -g context-mode` also gives the `context-mode` command for doctor.
+VS Code (Copilot) has no install command of its own that takes the package, so setup is the install path here. `npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 With no terminal (a script or CI), add `--yes`: `context-mode setup --yes --agents vscode`. Without it, setup stops with exit 2.
 
@@ -27,7 +28,7 @@ To do the setup step by hand, run `context-mode setup --print vscode` and follow
 
 - Adds the `context-mode` entry (key `servers`) to the VS Code user-profile `mcp.json`. Other servers stay. Windows: `%APPDATA%\Code\User\mcp.json`. macOS: `~/Library/Application Support/Code/User/mcp.json`. Linux: `$XDG_CONFIG_HOME/Code/User/mcp.json`, else `~/.config/Code/User/mcp.json`.
 - Writes the hooks to `~/.copilot/hooks/context-mode-vscode.json` (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PreCompact).
-- Writes the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` to `~/.agents/skills/<name>/SKILL.md` (Copilot CLI keeps its own set in `~/.copilot/skills`, with its own tool name).
+- Writes the skills `/ctx-doctor` and `/ctx-stats` to `~/.agents/skills/<name>/SKILL.md` (Copilot CLI keeps its own set in `~/.copilot/skills`, with its own tool name).
 - Effect: a large shell or read call is denied, and the reason names `ctx_execute` (deny + redirect).
 - Backs up each file first. A failed step is rolled back byte for byte.
 - Never edits `CLAUDE.md`, `AGENTS.md` or other instruction files.

@@ -3,7 +3,7 @@
 ## Install
 
 ```sh
-codex plugin marketplace add mksglu/context-mode
+codex plugin marketplace add louisje/context-mode
 codex plugin add context-mode@context-mode
 ```
 
@@ -20,7 +20,7 @@ The plugin brings the MCP server, the hooks and the skills. Codex runs a hook on
 The trust step needs the `context-mode` command, so install it from npm first:
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents codex
 ```
 
@@ -28,7 +28,7 @@ context-mode setup --agents codex
 
 Route with no plugin (npm + setup): `context-mode setup --agents codex` writes `~/.codex/hooks.json` and one `[hooks.state]` trust table per hook in `config.toml` (D-TRUST-KEYDIR-2). The same probe shows `trusted` for all 4 hooks.
 
-`npm i -g context-mode` also gives the `context-mode` command for doctor.
+`npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 Setup is the fallback and the repair for what the native step cannot do:
 
@@ -44,7 +44,7 @@ To do the setup step by hand, run `context-mode setup --print codex` and follow 
 
 - Adds a `[mcp_servers.context-mode]` table to `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
 - Writes the hooks to `~/.codex/hooks.json` (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse) and one `[hooks.state]` trust table per hook in `config.toml`, so Codex runs them (D-HA-CODEX-TRUST-1).
-- Writes the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` to `~/.codex/skills/<name>/SKILL.md`.
+- Writes the skills `/ctx-doctor` and `/ctx-stats` to `~/.codex/skills/<name>/SKILL.md`.
 - Effect: a large shell or read call is denied, and the reason names `ctx_execute` (deny + redirect).
 - Backs up each file first. A failed step is rolled back byte for byte.
 - Never edits `CLAUDE.md`, `AGENTS.md` or other instruction files.

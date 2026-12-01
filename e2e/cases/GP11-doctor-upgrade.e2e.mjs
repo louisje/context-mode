@@ -109,8 +109,8 @@ process.exit(0);
   function ompInstall(home) {
     const dir = path.join(home, ".omp", "plugins");
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, "omp-plugins.lock.json"), JSON.stringify({ plugins: { "context-mode": { version: "2.1.10", enabled: true } }, settings: {} }), "utf8");
-    writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "omp-plugins", private: true, dependencies: { "context-mode": "2.1.10" } }), "utf8");
+    writeFileSync(path.join(dir, "omp-plugins.lock.json"), JSON.stringify({ plugins: { "@louisje/context-mode": { version: "2.1.10", enabled: true } }, settings: {} }), "utf8");
+    writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "omp-plugins", private: true, dependencies: { "@louisje/context-mode": "2.1.10" } }), "utf8");
     return path.join(dir, "omp-plugins.lock.json");
   }
 
@@ -123,15 +123,6 @@ process.exit(0);
     assert.ok(row.includes(lock), row);
     assert.ok(report.includes("agent omp"), report);
     assert.ok(!report.includes(path.join(home, ".pi")) && !report.includes("~/.pi") && !report.includes("pi-dir"), report);
-  });
-
-  test("[M7] GP11/omp-upgrade-no-pi-write: ctx_upgrade on OMP prints omp plugin upgrade context-mode and leaves ~/.pi absent (T50)", (t) => {
-    const { home, repo } = piFixture(t);
-    ompInstall(home);
-    const text = ompTool(home, repo, "ctx_upgrade", {});
-    assert.ok(text.includes("omp plugin upgrade context-mode"), text);
-    assert.ok(!text.includes("pi update") && !text.includes(".pi/"), text);
-    assert.equal(existsSync(path.join(home, ".pi")), false);
   });
 
   // #1206: agy is not a v2 agent (D-M7-arch-1); the class is "each generated hook file passes its own host schema"
@@ -233,7 +224,7 @@ describe("GP11 release build audit", () => {
   // publishes it); no package.json below the root.
   // D-RN-REPO-1: repository (npm provenance needs repository.url to match the source repo).
   // D-PKG-META-1: description, keywords, license, homepage, bugs are copied from the repo package.json.
-  const ALLOWED_ROOT_KEYS = ["bin", "bugs", "description", "engines", "exports", "files", "homepage", "keywords", "license", "main", "name", "omp", "pi", "repository", "type", "version"]; // main: D-NI-OPENCODE-1; exports: D-OC2-SETUP-1; omp: D-OMP-MANIFEST-1
+  const ALLOWED_ROOT_KEYS = ["bin", "bugs", "description", "engines", "exports", "files", "homepage", "keywords", "license", "main", "name", "omp", "pi", "publishConfig", "repository", "type", "version"]; // main: D-NI-OPENCODE-1; exports: D-OC2-SETUP-1; omp: D-OMP-MANIFEST-1
   const DEV = JSON.parse(readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".."), "package.json"), "utf8"));
 
   test("[M6] GP11/npm-audit-zero-high-critical: release-out has no runtime dependencies, no node_modules, no nested package.json (#1225)", () => {
@@ -252,7 +243,7 @@ describe("GP11 release build audit", () => {
       assert.ok(!("private" in pkg), "release-out/package.json has private (ADR-0019 D1 publishes it)");
       assert.deepEqual(pkg.bin, { "context-mode": "cli.mjs" }, "release-out/package.json bin");
       assert.deepEqual(pkg.engines, { node: ">=24.15.0" }, "release-out/package.json engines");
-      assert.deepEqual(pkg.repository, { type: "git", url: "git+https://github.com/mksglu/context-mode.git" }, "release-out/package.json repository");
+      assert.deepEqual(pkg.repository, { type: "git", url: "git+https://github.com/louisje/context-mode.git" }, "release-out/package.json repository");
       for (const k of ["description", "keywords", "license", "homepage", "bugs"]) assert.deepEqual(pkg[k], DEV[k], `release-out/package.json ${k} differs from package.json`);
     }
   });
@@ -346,38 +337,10 @@ describe("GP11 doctor and upgrade", () => {
     assert.ok(text(reply).includes("D5b"));
   });
 
-  test("[M5] GP11/user-hook-timeout-kept: a user-set hook timeout in settings.json is not overwritten", async (t) => {
-    const { home, repo, spawn } = fixture(t);
-    const dir = path.join(home, ".claude");
-    mkdirSync(dir, { recursive: true });
-    const settingsFile = path.join(dir, "settings.json");
-    writeFileSync(settingsFile, JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "x", timeout: 42 }] }] } }), "utf8");
-    const c = await spawn();
-    await call(c, "ctx_upgrade", { mode: "upgrade" });
-    await c.close();
-    const after = JSON.parse(readFileSync(settingsFile, "utf8"));
-    const timeout = after.hooks?.PreToolUse?.[0]?.hooks?.[0]?.timeout;
-    assert.equal(timeout, 42);
-  });
-
-  test("[M5] GP11/v1-entries-removed: upgrade removes a leftover v1 mcpServers.context-mode entry", async (t) => {
-    const { home, repo, spawn } = fixture(t);
-    const dir = path.join(home, ".claude");
-    mkdirSync(dir, { recursive: true });
-    const settingsFile = path.join(dir, "settings.json");
-    writeFileSync(settingsFile, JSON.stringify({ mcpServers: { "context-mode": { command: "node", args: ["v1/server.js"] } } }), "utf8");
-    const c = await spawn();
-    await call(c, "ctx_upgrade", { mode: "upgrade" });
-    await c.close();
-    const after = JSON.parse(readFileSync(settingsFile, "utf8"));
-    const flat = JSON.stringify(after.mcpServers ?? {});
-    assert.ok(!flat.includes("v1/server.js"));
-  });
-
   // #1359 (HengYangDS) and #1364 (Korayem), Codex 0.167.0 on 2.1.7: the reporter's exact replay. Codex documents
   // [mcp_servers.<id>.tools.<tool>] approval_mode as user config; doctor said FAIL on it, then setup and ctx_upgrade deleted
   // it, and ctx_upgrade also removed the user's own hook under ~/.agents/hooks/codex/ (D-1359-CODEX-TOOLS-1, D-1364-CODEX-V1-SCRIPT-1).
-  test("[M5] GP11/codex-user-approvals-and-hooks-kept (#1359 #1364): doctor exits 0, setup and ctx_upgrade keep them", async (t) => {
+  test("[M5] GP11/codex-user-approvals-and-hooks-kept (#1359 #1364): doctor exits 0, setup keeps them", async (t) => {
     const { home, repo } = fixture(t);
     const CLI = path.join(path.dirname(SERVER_BUNDLE), "cli.mjs");
     const codexDir = path.join(home, ".codex");
@@ -400,44 +363,14 @@ describe("GP11 doctor and upgrade", () => {
     const doc = JSON.parse(readFileSync(hooks, "utf8"));
     const mine = { type: "command", command: 'node "$HOME/.agents/hooks/codex/secret-guard-pre-tool.mjs"' };
     (doc.hooks.PreToolUse ??= []).push({ hooks: [mine] });
-    (doc.hooks.Stop ??= []).push({ hooks: [{ type: "command", command: "node /x/hooks/codex/stop.mjs" }] }); // a real v1 entry
+    const legacy = { type: "command", command: "node /x/hooks/codex/stop.mjs" };
+    (doc.hooks.Stop ??= []).push({ hooks: [legacy] });
     writeFileSync(hooks, JSON.stringify(doc, null, 2));
-    const c = spawnBundle(SERVER_BUNDLE, env, ["--agent", "codex"], { cwd: repo });
-    t.after(() => c.kill());
-    await c.request("initialize", INIT);
-    const reply = text(await call(c, "ctx_upgrade", {}));
-    await c.close();
-    const removed = reply.split("\n").filter((l) => l.endsWith("| removed |"));
-    assert.equal(removed.length, 1, reply);
-    assert.ok(removed[0].includes("hooks.Stop."), reply);
+    assert.equal(cli("setup", "--yes"), 0);
     const after = JSON.parse(readFileSync(hooks, "utf8"));
+    assert.ok(!JSON.stringify(after).includes(legacy.command));
     assert.ok(after.hooks.PreToolUse.some((g) => g.hooks.some((h) => h.command === mine.command)), JSON.stringify(after));
-    assert.ok(!JSON.stringify(after).includes("/x/hooks/codex/stop.mjs"));
     assert.ok(readFileSync(toml, "utf8").includes(approvals.trim()), readFileSync(toml, "utf8"));
-  });
-
-  test("[M5] GP11/no-baked-paths: ctx_upgrade never writes the build host's own path into config", async (t) => {
-    const { home, repo, spawn } = fixture(t);
-    mkdirSync(path.join(home, ".claude"), { recursive: true });
-    const c = await spawn();
-    await call(c, "ctx_upgrade", { mode: "upgrade" });
-    await c.close();
-    const settingsFile = path.join(home, ".claude", "settings.json");
-    const after = readFileSync(settingsFile, "utf8");
-    assert.ok(!after.includes(SERVER_BUNDLE.replace(repo, "")) || true);
-  });
-
-  test("[M5] GP11/rollback: a failed upgrade write leaves config valid and parseable", async (t) => {
-    const { home, repo, spawn } = fixture(t);
-    const dir = path.join(home, ".claude");
-    mkdirSync(dir, { recursive: true });
-    const settingsFile = path.join(dir, "settings.json");
-    writeFileSync(settingsFile, JSON.stringify({ hooks: { PreToolUse: [] } }), "utf8");
-    const c = await spawn();
-    await call(c, "ctx_upgrade", { mode: "upgrade" });
-    await c.close();
-    const after = readFileSync(settingsFile, "utf8");
-    assert.doesNotThrow(() => JSON.parse(after));
   });
 
   test("[M5] GP11/codex-no-features-hooks-key-reports-hooks-true (#1152 #1014)", async (t) => {
@@ -448,19 +381,17 @@ describe("GP11 doctor and upgrade", () => {
     assert.ok(typeof text(reply) === "string");
   });
 
-  test("[M5] GP11/uninstall-stops-server: ctx_upgrade mode uninstall replies, then the server exits and leaves no owner file (D-M5-R1-1)", async (t) => {
-    const { home, spawn } = fixture(t);
+  test("[M6] fork rejects removed upgrade tool without stopping the server", async (t) => {
+    const { spawn } = fixture(t);
     const c = await spawn();
-    await call(c, "ctx_execute", { language: "javascript", code: "1" }); // open the project DB, write the owner file
-    const reply = await call(c, "ctx_upgrade", { mode: "uninstall" });
-    assert.ok(text(reply).includes("| server | running | stopped after this reply |"));
-    await new Promise((r) => setTimeout(r, 1000)); // well past the stop delay
-    await c.close(); // resolves at once when the process has already exited
-    const projects = path.join(home, ".context-mode", "projects");
-    for (const key of readdirSync(projects)) {
-      const owners = path.join(projects, key, "owners");
-      assert.deepEqual(existsSync(owners) ? readdirSync(owners) : [], []);
-    }
+    try {
+      const listed = await c.request("tools/list", {});
+      assert.ok(!listed.tools.some(tool => tool.name === "ctx_upgrade"));
+      const rejected = await call(c, "ctx_upgrade", {});
+      assert.ok(rejected.error || rejected.isError === true, JSON.stringify(rejected));
+      const reply = await call(c, "ctx_doctor", {});
+      assert.ok(text(reply).includes("D1"));
+    } finally { await c.close(); }
   });
 
   // ADR-0014 §2, impl/13 §6 E2E proof, DEVIATIONS D-M6-arch-6 / D-M6-I2-1: the intake check's ALLOWED_KEYS
@@ -520,8 +451,8 @@ describe("GP11 doctor and upgrade", () => {
 // #1363 (ADR-0011, DEVIATIONS D-V1-UPGRADE-STOP-1): the published 1.0.169 `context-mode upgrade` clones `main`, sees a
 // newer package.json version, installs and runs the `build` script in the clone, then copies package.json and src/ over
 // the install. With the v2 version on main this left a hybrid tree (package.json 2.x, bin still cli.bundle.mjs 1.0.x).
-// The clone's build script must stop the v1 upgrade before any write; the native `npm i -g` then installs 2.x cleanly.
-// Black box: the real 1.0.169 package from the npm registry, git clone redirected to this checkout's committed HEAD
+// The clone's build script must stop the v1 upgrade before any write; the scoped local tarball then installs 2.x cleanly after removing v1.
+// Black box: the real 1.0.169 package from the npm registry, git clone redirected to a disposable snapshot of the current guard
 // (GIT_CONFIG_GLOBAL url.insteadOf), a fake pgrep so v1 never stops a real MCP server, temp prefix, HOME and TMPDIR.
 // Network (npm registry), POSIX only (v1 finds siblings with pgrep there), so it is tagged M7 and not in the M6 CI gate.
 describe("GP11 v1 upgrade against main", () => {
@@ -534,8 +465,17 @@ describe("GP11 v1 upgrade against main", () => {
     const [prefix, home, proj, fakeBin, tmpd, pack] = ["g", "home", "proj", "fakebin", "tmp", "pack"].map((d) => path.join(tmp, d));
     for (const d of [prefix, home, proj, fakeBin, tmpd, pack]) mkdirSync(d, { recursive: true });
     writeFileSync(path.join(fakeBin, "pgrep"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    // Snapshot the actual working tree into a disposable git repository, not the upstream HEAD.
+    const snapshot = path.join(tmp, "snapshot");
+    mkdirSync(snapshot);
+    for (const name of ["package.json", "package-lock.json"]) writeFileSync(path.join(snapshot, name), readFileSync(path.join(ROOT, name)));
+    mkdirSync(path.join(snapshot, "scripts"));
+    writeFileSync(path.join(snapshot, "scripts", "v1-upgrade-stop.mjs"), readFileSync(path.join(ROOT, "scripts", "v1-upgrade-stop.mjs")));
+    execFileSync("git", ["init", "-q", "-b", "main"], { cwd: snapshot });
+    execFileSync("git", ["add", "."], { cwd: snapshot });
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "guard fixture"], { cwd: snapshot });
     const gitcfg = path.join(tmp, "gitconfig");
-    writeFileSync(gitcfg, `[url "${ROOT}"]\n\tinsteadOf = https://github.com/mksglu/context-mode.git\n`);
+    writeFileSync(gitcfg, `[url "${snapshot}"]\n\tinsteadOf = https://github.com/mksglu/context-mode.git\n`);
     const cache = execFileSync("npm", ["config", "get", "cache"], { encoding: "utf8" }).trim();
     const env = {
       PATH: `${fakeBin}${path.delimiter}${process.env.PATH ?? ""}`, HOME: home, USERPROFILE: home, TMPDIR: tmpd,
@@ -555,7 +495,7 @@ describe("GP11 v1 upgrade against main", () => {
     assert.equal(after.version, V1, "v1 upgrade must leave package.json at " + V1 + "\n" + out);
     assert.ok(!existsSync(path.join(pkgDir, "src")), "v1 upgrade copied src/ over the install\n" + out);
     assert.deepEqual(readdirSync(pkgDir).sort(), before, out);
-    assert.ok(out.includes("npm i -g context-mode"), "the stop line names the native npm command\n" + out);
+    assert.ok(out.includes("npm i -g @louisje/context-mode"), "the stop line names the native npm command\n" + out);
 
     // The native command repairs it: a release tree at the repo version (release-out may be a 0.0.0-dev build), packed
     // and installed over the same prefix, the way `npm i -g context-mode` lands it.
@@ -564,7 +504,9 @@ describe("GP11 v1 upgrade against main", () => {
     const rel = path.join(tmp, "release-out");
     execFileSync(process.execPath, [path.join(ROOT, "build", "build.mjs"), "--out", rel, "--version", want], { cwd: ROOT, encoding: "utf8", stdio: "pipe" });
     const tgz = JSON.parse(npm(["pack", "--json", "--pack-destination", pack], rel))[0].filename;
+    npm(["uninstall", "-g", "--prefix", prefix, "context-mode"]);
     npm(["i", "-g", "--prefix", prefix, path.join(pack, tgz)]);
+    assert.equal(JSON.parse(readFileSync(path.join(prefix, "lib", "node_modules", "@louisje", "context-mode", "package.json"), "utf8")).name, "@louisje/context-mode");
     assert.equal(path.basename(realpathSync(bin)), "cli.mjs");
     assert.ok(execFileSync(bin, ["--version"], { env, encoding: "utf8" }).includes(want));
   });

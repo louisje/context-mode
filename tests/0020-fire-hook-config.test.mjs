@@ -241,7 +241,7 @@ describe("ADR-0020 fire, hook-config hosts", { concurrency: CONC }, () => {
 
     const REPO = resolve(import.meta.dirname, "..");
     const HOOK = join(REPO, "src/entries/hook.ts");
-    const SKILLS = ["ctx-doctor", "ctx-stats", "ctx-upgrade"];
+    const SKILLS = ["ctx-doctor", "ctx-stats"];
     let hasCopilot = true;
     try { execFileSync("copilot", ["--version"], { stdio: "ignore" }); } catch { hasCopilot = false; }
 

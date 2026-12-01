@@ -1,3 +1,4 @@
+import { classifyArticle } from "../index/article-store.ts";
 // impl/05 §3 (ctx_index), §4 (SSRF lives in sandbox/fetch.ts), impl/00 §4 (indexText), DECISIONS-r9 M23
 // (ONE_OF_INPUT text from the canonical 00 §3.3 table), DEVIATIONS D-M2-1 (ftsInsert owns the id and
 // the write batches), D-M2-2 (journal facts on the reply), D-M2-6 (capBytes is a final bound), D-M2-T8-1,
@@ -11,7 +12,7 @@ import type { CtxIndexInput, DbHandle, ProjectContext, SourceKind, ToolContext, 
 import { walkDir } from "../index/walk.ts";
 import { allowedRootOf } from "../project/contain.ts";
 import { capBytes } from "../sandbox/cap.ts";
-import { safeFetch } from "../sandbox/fetch.ts";
+import { fetchArticle } from "../index/fetch-ladder.ts";
 import { unknownField } from "./search.ts";
 import { closeDb, openDb } from "../store/db.ts";
 import { indexedLabelLine, pathLabel, shownLabel, sourceHandle } from "../store/fts.ts";
@@ -39,7 +40,7 @@ const DEFAULT_CONTENT_LABEL = "content";
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 // One text to index. `read` runs only when the item is stored, so a folder never holds every file at once.
-interface Item { sourceKind: SourceKind; label: string; kind: ChunkKind; read(): string | undefined; base?: string; }
+interface Item { sourceKind: SourceKind; label: string; kind: ChunkKind; read(): string | undefined; base?: string; rawOnly?: boolean; note?: string; }
 
 // ADR-0009 §8.2: "decision" is the reserved ctx_search source; a user text with that label is renamed
 // once, for every branch, so the reserved label only ever names decision rows.
@@ -109,10 +110,14 @@ async function itemsOf(input: CtxIndexInput, ctx: ToolContext): Promise<{ items:
   // url: safeFetch owns proxy env and the per-hop SSRF check; its CtxError is the reply (P1, one path).
   // 00 §5.2 step 3 / Q8: the handler runs under cancel and EXEC_TIMEOUT_MS, so a server that never
   // answers ends as FETCH_FAILED, not a hung call. AbortSignal.timeout does not hold the event loop.
-  const res = await safeFetch(input.url ?? "", AbortSignal.any([ctx.signal, AbortSignal.timeout(EXEC_TIMEOUT_MS)]));
+  const { response: res, fallback, attempted } = await fetchArticle(input.url ?? "", AbortSignal.any([ctx.signal, AbortSignal.timeout(EXEC_TIMEOUT_MS)]));
   const text = res.body.toString("utf8");
   const label = res.finalUrl;
-  return { items: [{ sourceKind: "url", label, kind: kindOfType(res.contentType), read: () => text, base: label }], from: label };
+  if (fallback) return { items: [
+    { sourceKind: "url", label: label + RAW_LABEL_SUFFIX, kind: "text", rawOnly: true, read: () => text },
+    { sourceKind: "url", label, note: "Markdown recovered from " + fallback.finalUrl, kind: "md", read: () => fallback.body.toString("utf8"), base: fallback.finalUrl },
+  ], from: label };
+  return { items: [{ sourceKind: "url", label, kind: kindOfType(res.contentType), read: () => text, base: label, note: attempted.length ? "Markdown fallback attempted: " + attempted.join(", ") : undefined }], from: label };
 }
 
 async function handler(input: CtxIndexInput, ctx: ToolContext): Promise<ToolReply> {
@@ -135,6 +140,12 @@ async function handler(input: CtxIndexInput, ctx: ToolContext): Promise<ToolRepl
         const text = it.read();
         if (text === undefined) continue;
         bytes += Buffer.byteLength(text, "utf8");
+        if (it.note) notes.push(it.note);
+        if (it.rawOnly) {
+          storeText(db, ctx.project, ctx.sessionId, it.sourceKind, it.label, text, it.kind);
+          notes.push("Raw HTML kept as " + it.label);
+          continue;
+        }
         if (it.kind === "html") {
           // D-HTML-READABLE-1: the readable text is ranked; the raw body is kept next to it as "<label> (raw)".
           let readable: ReturnType<typeof htmlToReadable> | undefined;
@@ -148,8 +159,17 @@ async function handler(input: CtxIndexInput, ctx: ToolContext): Promise<ToolRepl
               notes.unshift("No readable text found in " + it.label + " (the page is client-rendered or empty); nothing was added to default search.");
               continue;
             }
+            if (it.sourceKind === "url") {
+              const fullLabel = it.label + " (article full)" + RAW_LABEL_SUFFIX;
+              storeText(db, ctx.project, ctx.sessionId, it.sourceKind, fullLabel, readable.text, "md");
+              notes.push("Full converted article kept as " + JSON.stringify(fullLabel));
+            }
             const stored = storeText(db, ctx.project, ctx.sessionId, it.sourceKind, it.label, readable.text, "md");
-            chunks += stored.chunks;
+            if (it.sourceKind === "url" && it.base) {
+              const article = classifyArticle(db, ctx.project, ctx.sessionId, stored.sourceId, it.base, readable.text);
+              chunks += article.chunks;
+              if (article.budgetExceeded) notes.push("Article classification budget exceeded; full readable text indexed without reclassification.");
+            } else chunks += stored.chunks;
             lastId = stored.sourceId;
             sources += 1;
             continue;

@@ -145,7 +145,7 @@ const isV1Hook = (cmd: string): boolean =>
 
 /** #1364 D-1364-CODEX-V1-SCRIPT-1: a v1 Codex hook runs hooks/codex/<event>.mjs, one of the six v1.0.169 event scripts
  *  (POSIX or Windows separators). A user's own script under a hooks/codex/ folder (~/.agents/hooks/codex/guard.mjs) is not v1. */
-const isCodexScript = (cmd: string): boolean =>
+export const isCodexScript = (cmd: string): boolean =>
   V1_PATH_SEPS.some((sep) => V1_CODEX_SCRIPT_NAMES.some((name) => cmd.includes(V1_CODEX_HOOKS_DIR.join(sep) + sep + name)));
 
 function dataDir(dir: string, reason: string, out: V1Finding[]): void {

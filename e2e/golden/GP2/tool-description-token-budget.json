@@ -29,10 +29,6 @@
       "len": 618
     },
     {
-      "name": "ctx_upgrade",
-      "len": 377
-    },
-    {
       "name": "ctx_purge",
       "len": 257
     }

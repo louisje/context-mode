@@ -253,8 +253,8 @@ export const OUT_FILES: readonly string[] = [
 ].slice().sort();
 // D-RN-REPO-1: npm provenance rejects a publish (E422) unless repository.url names the source repo. This is the
 // `npm pkg fix` form, so check-npm-tarball.mjs's "npm pkg fix is a no-op" gate still holds.
-const REPOSITORY = { type: "git", url: "git+https://github.com/mksglu/context-mode.git" };
-const OUT_PACKAGE_KEYS: readonly string[] = ["bin", "bugs", "description", "engines", "exports", "files", "homepage", "keywords", "license", "main", "name", "omp", "pi", "repository", "type", "version"];
+const REPOSITORY = { type: "git", url: "git+https://github.com/louisje/context-mode.git" };
+const OUT_PACKAGE_KEYS: readonly string[] = ["bin", "bugs", "description", "engines", "exports", "files", "homepage", "keywords", "license", "main", "name", "omp", "pi", "publishConfig", "repository", "type", "version"];
 const PI_KEYS: readonly string[] = ["extensions", "skills"];
 const OMP_KEYS: readonly string[] = ["extensions"];
 
@@ -263,7 +263,7 @@ export function npmPackageJson(version: string, name: string = NPM_MAIN): JsonOb
   return {
     name, version, type: "module", bin: { [SERVER_KEY]: CLI_BUNDLE }, engines: { node: NODE_ENGINE },
     files: [...OUT_FILES], main: OPENCODE_MAIN, exports: OPENCODE_EXPORTS, pi: { extensions: [PI_EXTENSION], skills: [PI_SKILLS] },
-    omp: { extensions: [OMP_EXTENSION] }, description: meta.description, keywords: [...meta.keywords], license: meta.license, homepage: meta.homepage, bugs: meta.bugs, repository: meta.repository,
+    omp: { extensions: [OMP_EXTENSION] }, description: meta.description, keywords: [...meta.keywords], license: meta.license, homepage: meta.homepage, bugs: meta.bugs, repository: meta.repository, publishConfig: { registry: "https://npm.pkg.github.com" },
   };
 }
 
@@ -284,6 +284,7 @@ export function assertOutPackageJson(pkg: unknown, name: string = NPM_MAIN): voi
   if (obj.main !== OPENCODE_MAIN) throw new Error("package.json: main must be " + OPENCODE_MAIN);
   if (JSON.stringify(obj.exports) !== JSON.stringify(OPENCODE_EXPORTS)) throw new Error("package.json: exports must be " + JSON.stringify(OPENCODE_EXPORTS));
   if (JSON.stringify(obj.repository) !== JSON.stringify(REPOSITORY)) throw new Error("package.json: repository must be " + JSON.stringify(REPOSITORY));
+  if (JSON.stringify(obj.publishConfig) !== JSON.stringify({ registry: "https://npm.pkg.github.com" })) throw new Error("package.json: publishConfig must target GitHub Packages");
   const meta = devMeta(); // D-PKG-META-1: the shared fields must equal the repo package.json
   for (const key of ["description", "keywords", "license", "homepage", "bugs"] as const) {
     if (JSON.stringify(obj[key]) !== JSON.stringify(meta[key])) throw new Error("package.json: " + key + " must equal the repo package.json " + key);

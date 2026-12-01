@@ -27,6 +27,7 @@
 // A failure writes one line "release failed: <reason>" to stderr and exits 1 (impl/13 §1, §10).
 // Node built-ins only; no regex (TECH-SPEC §11): arguments and git output are read with plain
 // string operations.
+import { assertForkRemote, assertDisposableCheckout } from "./fork-remote.mjs";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -209,7 +210,7 @@ function githubRelease({ version, notes, remote }) {
     const asset = path.join(dir, RELEASE_ASSET_NAME);
     run("tar", ["-czf", asset, "-C", RELEASE_OUT_DIR, "."]);
     const pre = isPrerelease(version) ? ["--prerelease", "--latest=false"] : [];
-    run("gh", ["release", "create", tag, "--verify-tag", ...pre, "--title", tag, "--notes", notes ?? "", asset]);
+    run("gh", ["release", "create", tag, "--repo", "louisje/context-mode", "--verify-tag", ...pre, "--title", tag, "--notes", notes ?? "", asset]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -217,6 +218,7 @@ function githubRelease({ version, notes, remote }) {
 
 async function main(argv) {
   const args = parseArgs(argv);
+  try { assertForkRemote(args.remote); if (args.stage) assertDisposableCheckout(); } catch (e) { fail(e.message); }
   if (args.stage) stage(args);
   else if (args.promote) promote(args);
   else githubRelease(args);

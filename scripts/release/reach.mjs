@@ -40,13 +40,13 @@ const AGENT_FILES = Object.freeze({
 });
 // plugins/claude-code/<dir>/ of one agent.
 const PLUGIN_DIR_ALIASES = Object.freeze({ copilot: "copilot-cli" });
-const TRUST_STEP = ", npm for the one-time hook trust step";
+const TRUST_STEP = ", GitHub Packages for the one-time hook trust step";
 const NPM_GLOBAL = "npm i -g ";
 
 const ROWS = agentRows();
 const ROW_BY_ID = new Map(ROWS.map((r) => [r.id, r]));
 // GitHub agents: the install command names this repo (marketplace add, extensions install); the rest install from npm.
-const GITHUB_AGENTS = Object.freeze(AGENT_IDS.filter((id) => (ROW_BY_ID.get(id)?.cmds.install ?? []).some((c) => c.includes(ISSUE_REPO_SLUG))));
+const GITHUB_AGENTS = Object.freeze(AGENT_IDS.filter((id) => (ROW_BY_ID.get(id)?.cmds.install ?? []).some((c) => c.includes(ISSUE_REPO_SLUG) && !c.includes("@" + ISSUE_REPO_SLUG))));
 const PACKAGE_HOOKS = new Map(ADAPTERS.filter((a) => a.hookChannel.kind === "package").map((a) => [a.hookChannel.path, a.id]));
 
 function agentOfName(base) {
@@ -102,7 +102,7 @@ export function reachOf(files) {
 }
 
 function channelOf(id) {
-  if (!GITHUB_AGENTS.includes(id)) return "npm";
+  if (!GITHUB_AGENTS.includes(id)) return "GitHub Packages";
   return (ROW_BY_ID.get(id)?.cmds.install ?? []).some((c) => c.startsWith(NPM_GLOBAL)) ? "GitHub" + TRUST_STEP : "GitHub";
 }
 
@@ -114,7 +114,7 @@ export function whoGetsTable(ids) {
   return [
     "### Who gets this",
     "",
-    "One version on both channels: the release commit on main (GitHub) and npm.",
+    "One version on both channels: the release commit on GitHub and the package on GitHub Packages.",
     "",
     "| Agent | Channel | Update with |",
     "|---|---|---|",

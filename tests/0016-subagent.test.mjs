@@ -711,23 +711,23 @@ describe("ADR-0016: vscode tool names", () => {
         assert.equal(h.permissionDecision, "deny");
         assert.ok(h.permissionDecisionReason.includes("ctx_execute"), h.permissionDecisionReason);
       });
-      test(`${form} ${name}: curl is denied`, async () => {
+      test(`${form} ${name}: curl requests approval`, async () => {
         const h = denied(await handleHook("vscode", make(name, { command: "curl https://example.org/data.json" }), env()));
-        assert.equal(h.permissionDecision, "deny");
+        assert.equal(h.permissionDecision, "ask");
       });
     }
   }
 
-  test("Claude-named PascalCase payloads (Copilot harness) deny a 200 KB cat and curl", async () => {
+  test("Claude-named PascalCase payloads (Copilot harness) deny a 200 KB cat and ask for curl", async () => {
     assert.equal(denied(await handleHook("vscode", snake("Bash", { command: "cat logs/app.log" }), env())).permissionDecision, "deny");
-    assert.equal(denied(await handleHook("vscode", snake("Bash", { command: "curl https://example.org/x" }), env())).permissionDecision, "deny");
+    assert.equal(denied(await handleHook("vscode", snake("Bash", { command: "curl https://example.org/x" }), env())).permissionDecision, "ask");
   });
 
   for (const [form, make] of [["snake_case", snake], ["camelCase", camel]]) {
-    test(`${form}: fetch_webpage and web_fetch are denied like WebFetch`, async () => {
+    test(`${form}: fetch_webpage and web_fetch request approval like WebFetch`, async () => {
       for (const [name, input] of [["fetch_webpage", { urls: ["https://example.org/page"], query: "q" }], ["web_fetch", { url: "https://example.org/page" }]]) {
         const h = denied(await handleHook("vscode", make(name, input), env()));
-        assert.equal(h.permissionDecision, "deny", name);
+        assert.equal(h.permissionDecision, "ask", name);
         assert.ok(h.permissionDecisionReason.includes("https://example.org/page"), h.permissionDecisionReason);
       }
     });

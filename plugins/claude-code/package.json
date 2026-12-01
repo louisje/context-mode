@@ -3,7 +3,7 @@
     "context-mode": "cli.mjs"
   },
   "bugs": {
-    "url": "https://github.com/mksglu/context-mode/issues"
+    "url": "https://github.com/louisje/context-mode/issues"
   },
   "description": "Context window saver for 11 coding agents. Local and free: sandboxed code execution, FTS5 search, session continuity.",
   "engines": {
@@ -36,7 +36,7 @@
     "server.mjs",
     "skills"
   ],
-  "homepage": "https://github.com/mksglu/context-mode#readme",
+  "homepage": "https://github.com/louisje/context-mode#readme",
   "keywords": [
     "claude-code",
     "codex",
@@ -57,7 +57,7 @@
   ],
   "license": "Elastic-2.0",
   "main": "./opencode/plugin.js",
-  "name": "context-mode",
+  "name": "@louisje/context-mode",
   "omp": {
     "extensions": [
       "./omp/index.js"
@@ -71,9 +71,12 @@
       "./pi/skills"
     ]
   },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mksglu/context-mode.git"
+    "url": "git+https://github.com/louisje/context-mode.git"
   },
   "type": "module",
   "version": "2.2.4"

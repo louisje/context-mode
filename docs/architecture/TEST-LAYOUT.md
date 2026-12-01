@@ -39,6 +39,10 @@ Status: accepted 2026-10-30, move done. Decision record: [ADR-0024](adr/0024-tes
 | 0002-store | ADR-0002, PRD-v2 section 4, GP8, GP9 | `tests/0002-store.test.mjs` | single DB, schema, cleanup, checkpoint, owners, lifecycle exit | 63 | 8.5 |
 | 0007-identity | ADR-0007, PRD-v2 section 5, GP7 | `tests/0007-identity.test.mjs` | project and session identity, scope, containment, per-host home dirs | 86 | 6.4 |
 | 0007-mcp-server | ADR-0004, ADR-0005, ADR-0007, PRD-v2 sections 6-7 | `tests/0007-mcp-server.test.mjs` | MCP server, tool registry, call shapes, prompt delivery | 66 | 4.4 |
+| fork-article-store | Fork migration | `tests/fork-article-store.test.mjs` | Article classification and migration | — | — |
+| fork-fetch-ladder | Fork migration | `tests/fork-fetch-ladder.test.mjs` | Markdown fallback and origin guard | — | — |
+| fork-offline | Fork migration | `tests/fork-offline.test.mjs` | Offline doctor and tool registry | — | — |
+| fork-publish | Fork migration | `tests/fork-publish.test.mjs` | GitHub Packages release guard | — | — |
 | prd8-index-search | PRD-v2 section 8, GP5 | `tests/prd8-index-search.test.mjs` | chunking, index, FTS search, fetch, snippets | 201 | 8.3 |
 | prd9-sandbox | PRD-v2 section 9, GP4 | `tests/prd9-sandbox.test.mjs` | execute, batch, runtimes, env, cap, kill, spawn | 91 | 11.3 |
 | prd12-stats-purge | PRD-v2 sections 8 and 12, GP10 | `tests/prd12-stats-purge.test.mjs` | stats and purge tools | 21 | 5.8 |

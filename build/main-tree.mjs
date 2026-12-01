@@ -2,7 +2,7 @@
 // ADR-0023 (D-NI-MAIN-1): writes the files a host's native install command reads from the git repo `main`, from an
 // unpacked npm package (the released bytes). The release workflow runs it in the release commit:
 //   plugins/claude-code/            the Claude Code plugin (package tree without its own marketplace file;
-//                                   SHA256SUMS rewritten for that tree, so ctx_upgrade verifies it)
+//                                   SHA256SUMS rewritten for that tree, for artifact integrity verification)
 //   .claude-plugin/marketplace.json source "./plugins/claude-code" (/plugin marketplace add mksglu/context-mode)
 //   .agents/plugins/marketplace.json local source "./plugins/claude-code", the same built copy (codex plugin marketplace
 //                                   add mksglu/context-mode; owner decision 2026-10-28, context7 style, no npm entry)

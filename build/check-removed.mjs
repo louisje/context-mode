@@ -85,7 +85,6 @@ const REMOVED_PACKAGE_KEYS = ["openclaw"];
 const ALLOWED_SKILL_FILES = [
   "skills/ctx-stats/SKILL.md",
   "skills/ctx-doctor/SKILL.md",
-  "skills/ctx-upgrade/SKILL.md",
   ".claude/skills/release/SKILL.md",
 ];
 // D-REL-MAIN-VERSION-1: the release commit (scripts/release/commit-main.mjs, build/main-tree.mjs) tracks the built plugin
@@ -96,7 +95,7 @@ const MAIN_TREE_PLUGIN_DIR = "plugins/claude-code/";
 // folder) drops it, so the gate allows it until then.
 const MAIN_TREE_SKILL_DIRS = ["skills/", "claude-code/skills/", "codex/skills/", "pi/skills/"];
 const MAIN_TREE_SKILL_FILES = MAIN_TREE_SKILL_DIRS.flatMap((d) =>
-  ["ctx-stats", "ctx-doctor", "ctx-upgrade"].map((n) => MAIN_TREE_PLUGIN_DIR + d + n + "/SKILL.md"));
+  ["ctx-stats", "ctx-doctor"].map((n) => MAIN_TREE_PLUGIN_DIR + d + n + "/SKILL.md"));
 const MAIN_TREE_FILES = ["gemini-extension.json", "qwen-extension.json", "hooks/hooks.json", "hooks/qwen.json"];
 const REMOVED_BASENAMES = ["AGENTS.md", "GEMINI.md", "QWEN.md", "CLAUDE.md", "SYSTEM.md", "copilot-instructions.md"];
 
@@ -112,7 +111,7 @@ const ALLOWED_DIRS = [
   "src/core/", "src/prompt/", "src/entries/",
   "src/cli/", "src/setup/", // ADR-0019 D5-D7: npm CLI and setup engine (D-CR-0019-1)
   "tests/_lib/", "tests/fixtures/", "tests/e2e/", "tests/ops/", "e2e/", "build/", "bench/",
-  "docs/architecture/", "docs/install/",
+  "docs/architecture/", "docs/install/", "docs/fork/",
   "docs/assets/readme/", // README figures and their sources (D-README-THESIS-1)
   "scripts/release/",
   ".github/",
@@ -134,7 +133,7 @@ const ALLOWED_FILES = [
   // v2 user docs outside docs/architecture and docs/install (cleanup-plan §2).
   "docs/how-it-works.md", "docs/tools.md", "docs/algorithms.md", "docs/performance.md", "docs/UPSTREAM-CREDITS.md",
   // Root files.
-  "README.md", "CONTRIBUTING.md", "LICENSE", "stats.json", "package.json", "tsconfig.json", ".gitignore", ".gitattributes",
+  "README.md", "NOTE.md", "ROADMAP.md", "CONTRIBUTING.md", "LICENSE", "stats.json", "package.json", "tsconfig.json", ".gitignore", ".gitattributes",
   ...MAIN_TREE_FILES,
 ];
 

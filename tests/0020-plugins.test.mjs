@@ -624,11 +624,11 @@ describe("ADR-0020 plugins", () => {
 
     // T14 / D-OMP-TOOLS-1 (ADR-0026 M3): OMP lists a tool as a top-level tool only with loadMode "essential"
     // (OMP docs/extensions.md:826); Pi ignores the field. Every other field keeps the fea7780d shape.
-    test("before_agent_start: all 9 ctx_* tools register with loadMode essential, other fields unchanged (OMP M3, T14)", async () => {
+    test("before_agent_start: all 8 ctx_* tools register with loadMode essential, other fields unchanged (OMP M3, T14)", async () => {
       const { pi, handlers, tools } = fakePi();
       piExtension(pi);
       await handlers.get("before_agent_start")({ systemPrompt: "base" }, ctxFor("s-t14"));
-      assert.equal(tools.size, 9);
+      assert.equal(tools.size, 8);
       for (const [name, t] of tools) {
         assert.equal(t.loadMode, "essential", name);
         const { loadMode, execute, ...rest } = t;
@@ -751,7 +751,7 @@ describe("ADR-0020 plugins", () => {
       assert.ok(d7 && d7.includes("| PASS |"), d7);
       // #1312 point 4: a Pi user has no global context-mode CLI; the closing line names Pi's own commands.
       assert.ok(!r.content[0].text.includes("context-mode setup --agents pi"), r.content[0].text);
-      assert.match(r.content[0].text, /^Run in a terminal: pi (install npm:context-mode|list)$/m);
+      assert.match(r.content[0].text, /^Run in a terminal: pi (install npm:@louisje\/context-mode|list)$/m);
     });
 
     // D-R38-PI-EDIT-1 (host audit pi-6): Pi's edit and write calls are journaled as edits, so ctx_resume names the files.
@@ -1113,8 +1113,8 @@ describe("ADR-0020 plugins", () => {
       }
     });
 
-    test("[T11] the OMP entry registers the 9 tools at load; the Pi entry in the first before_agent_start", async () => {
-      for (const [agent, atLoad] of [["omp", 9], ["pi", 0]]) {
+    test("[T11] the OMP entry registers the 8 tools at load; the Pi entry in the first before_agent_start", async () => {
+      for (const [agent, atLoad] of [["omp", 8], ["pi", 0]]) {
         const names = [];
         const handlers = new Map();
         piEntry.hostExtension({ on: (name, fn) => handlers.set(name, fn), registerTool: (t) => names.push(t.name) }, agent);
@@ -1122,8 +1122,8 @@ describe("ADR-0020 plugins", () => {
         const ctx = { cwd: repo, sessionManager: { getSessionId: () => "omp-t11-" + agent } };
         await stderrOf(() => handlers.get("before_agent_start")({ prompt: "p", systemPrompt: ["BASE"] }, ctx));
         await stderrOf(() => handlers.get("before_agent_start")({ prompt: "p", systemPrompt: ["BASE", "TOOLS"] }, ctx));
-        assert.equal(names.length, 9, agent + ": 9 tools, each once");
-        assert.equal(new Set(names).size, 9);
+        assert.equal(names.length, 8, agent + ": 8 tools, each once");
+        assert.equal(new Set(names).size, 8);
       }
       const names = [];
       piExtension({ on() {}, registerTool: (t) => names.push(t.name) });

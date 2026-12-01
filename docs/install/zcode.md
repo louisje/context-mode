@@ -3,7 +3,7 @@
 ## Install
 
 ```sh
-zcode plugins marketplace add mksglu/context-mode
+zcode plugins marketplace add louisje/context-mode
 zcode plugins install context-mode@context-mode
 ```
 
@@ -15,9 +15,9 @@ zcode plugins update context-mode@context-mode
 
 Check: `context-mode doctor`
 
-The plugin brings the MCP server, the four hooks (`.zcode-plugin/hooks.json`, run with `--agent zcode`) and the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade`. Setup writes nothing when ZCode lists the plugin as enabled, so no second hook copy runs.
+The plugin brings the MCP server, the four hooks (`.zcode-plugin/hooks.json`, run with `--agent zcode`) and the skills `/ctx-doctor` and `/ctx-stats`. Setup writes nothing when ZCode lists the plugin as enabled, so no second hook copy runs.
 
-`npm i -g context-mode` also gives the `context-mode` command for doctor.
+`npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 Setup is the fallback and the repair for what the native step cannot do:
 
@@ -37,7 +37,7 @@ To do the setup step by hand, run `context-mode setup --print zcode` and follow 
 
 - Adds the `context-mode` server to `~/.zcode/cli/config.json` under `mcp.servers` (`type: "stdio"`, `enabled: true`, `timeoutMs`) and sets `features.mcp: true`. Other servers stay.
 - Merges the hooks into the same file under `hooks.events` as matcher groups (`{matcher, hooks: [...]}`) for SessionStart, UserPromptSubmit, PreToolUse and PostToolUse, and sets `hooks.enabled: true`.
-- Writes the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` to `~/.zcode/skills/<name>/SKILL.md`.
+- Writes the skills `/ctx-doctor` and `/ctx-stats` to `~/.zcode/skills/<name>/SKILL.md`.
 - Effect: a large shell or read call is denied, and the reason names `ctx_execute` (deny + redirect).
 - Backs up each file first. A failed step is rolled back byte for byte.
 - Never edits `CLAUDE.md`, `AGENTS.md` or other instruction files.

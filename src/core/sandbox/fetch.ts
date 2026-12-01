@@ -85,7 +85,7 @@ function baseHeaders(): Readonly<Record<string, string>> {
     } catch {
       // no package.json next to the bundle: the dev tree
     }
-    namedHeaders = Object.freeze({ "user-agent": "context-mode/" + version + " (+" + UA_HOME + ")", accept: "*/*" });
+    namedHeaders = Object.freeze({ "user-agent": "context-mode/" + version + " (+" + UA_HOME + ")", accept: "text/markdown, text/html;q=0.9, */*;q=0.8" });
   }
   return namedHeaders;
 }
@@ -294,10 +294,11 @@ function readBody(res: http.IncomingMessage): Promise<Buffer> {
   });
 }
 
-export async function safeFetch(url: string, signal: AbortSignal): Promise<{ body: Buffer; contentType: string; finalUrl: string }> {
+export async function safeFetch(url: string, signal: AbortSignal, requiredOrigin?: string): Promise<{ body: Buffer; contentType: string; finalUrl: string }> {
   let current = parseUrl(url);
   for (let hop = 0; ; hop += 1) {
     if (signal.aborted) throw fail("ABORT_ERR");
+    if (requiredOrigin !== undefined && current.origin !== requiredOrigin) throw fail("CROSS_ORIGIN_FALLBACK");
     const proxy = pickProxy(current);
     // D-1403-PROXY-NOT-TARGET-1: the target is checked on every hop; a private proxy from env (a Docker sandbox, a
     // corporate proxy) is where the socket goes and carries public targets only.

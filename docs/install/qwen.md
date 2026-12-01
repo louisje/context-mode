@@ -3,7 +3,7 @@
 ## Install
 
 ```sh
-qwen extensions install https://github.com/mksglu/context-mode:context-mode
+qwen extensions install https://github.com/louisje/context-mode:context-mode
 ```
 
 Update:
@@ -16,7 +16,7 @@ Check: `context-mode doctor`
 
 Qwen Code asks you to confirm the install, and `qwen extensions update` asks the same question (`Do you want to continue? [Y/n]`). Answer `Y`. Restart Qwen Code after the install and after each update.
 
-`npm i -g context-mode` also gives the `context-mode` command for doctor.
+`npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 Setup is the fallback and the repair for what the native step cannot do:
 
@@ -32,7 +32,7 @@ To do the setup step by hand, run `context-mode setup --print qwen` and follow w
 
 - Runs `qwen extensions link` on the installed package folder and answers its prompt with `y`.
 - The extension brings the MCP server and the hooks (`hooks/qwen.json`: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse).
-- The extension brings the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` (`skills/<name>/SKILL.md`). Qwen Code loads them from the fixed path `<extension>/skills`, shared with Gemini CLI, so each skill names both tools: `mcp_context-mode_ctx_*` or `mcp__context-mode__ctx_*`. Setup writes no skill file to `~/.qwen/skills`.
+- The extension brings the skills `/ctx-doctor` and `/ctx-stats` (`skills/<name>/SKILL.md`). Qwen Code loads them from the fixed path `<extension>/skills`, shared with Gemini CLI, so each skill names both tools: `mcp_context-mode_ctx_*` or `mcp__context-mode__ctx_*`. Setup writes no skill file to `~/.qwen/skills`.
 - Removes old context-mode hook commands from `~/.qwen/settings.json`.
 - Effect: a large shell or read call is denied, and the reason names `ctx_execute` (deny + redirect).
 - Backs up each file first. A failed step is rolled back byte for byte.
@@ -63,7 +63,7 @@ It puts each touched file back. To remove the package too, see [Uninstall](./REA
 
 ## Known limits
 
-- `qwen extensions update context-mode` updates a git-route install. A linked install updates when you run `npm i -g context-mode` again.
+- `qwen extensions update context-mode` updates a git-route install. A linked install updates when you run `npm i -g @louisje/context-mode` again.
 - Qwen runs no hook while `"disableAllHooks": true` is in `~/.qwen/settings.json`, `<project>/.qwen/settings.json` or the system settings file, or while the extension is disabled for the project (`Enabled (Workspace): false` in `qwen extensions list`). Doctor fails and names the file and the fix. Setup never edits your settings file.
 - No logged-in Qwen session ran `/ctx-doctor`, `/hooks` or the other three hooks.
 

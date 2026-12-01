@@ -20,7 +20,7 @@ import { CtxError, formatError } from "../core/contracts/errors.ts";
 import { nodeTooOld } from "../core/hooks/fallback.ts";
 import { ADAPTERS, getAdapter } from "../adapters/table.ts";
 import type { AgentId, HostConfigFormat, V1Finding } from "../core/contracts/types.ts";
-import { detectV1 } from "../core/ops/detect-v1.ts";
+import { detectV1, isCodexScript } from "../core/ops/detect-v1.ts";
 import { isNativeOpencodeEntry, OPENCODE_PACKAGE_DIR_HINT, opencodeDirPlugin, opencodeDirPlugins, opencodePluginDirs, opencodeProjectDir } from "../core/ops/doctor-config.ts";
 import { atomicWriteFile, renameWithRetry, unlinkWithRetry } from "../core/ops/atomic-file.ts";
 import { editHostConfigText, hostConfigValueAt, parseHostConfig } from "../core/ops/host-config.ts";
@@ -175,13 +175,14 @@ function planHookFile(row: CheckRow, hf: HookFile): FileEdit | undefined {
   if (!isObj(doc) || !isObj(doc.hooks)) return undefined;
   const changes: Change[] = [];
   const want = hookCommandString(row);
+  const legacy = (cmd: string) => cmd.includes(V1_HOOK_MARK) || (row.id === "codex" && isCodexScript(cmd));
   for (const [event, groups] of Object.entries(doc.hooks)) {
     if (!Array.isArray(groups)) continue;
     for (let g = groups.length - 1; g >= 0; g--) {
       const group = groups[g];
       // Flat shape (copilot-cli): the event array holds {type,command,...} entries, no inner hooks array (CP-WIN-5).
       if (isObj(group) && typeof group.command === "string" && !Array.isArray(group.hooks)) {
-        if (!group.command.includes(V1_HOOK_MARK)) continue;
+        if (!legacy(group.command)) continue;
         const at = `hooks.${event}[${g}].command`;
         if (hf.mode === "rewrite") { changes.push({ file: hf.file, path: at, before: group.command, after: want }); group.command = want; }
         else { changes.push({ file: hf.file, path: at, before: group.command, after: null }); groups.splice(g, 1); }
@@ -191,7 +192,7 @@ function planHookFile(row: CheckRow, hf: HookFile): FileEdit | undefined {
       if (!Array.isArray(list)) continue;
       for (let h = list.length - 1; h >= 0; h--) {
         const cmd = isObj(list[h]) ? (list[h] as Json).command : undefined;
-        if (typeof cmd !== "string" || !cmd.includes(V1_HOOK_MARK)) continue;
+        if (typeof cmd !== "string" || !legacy(cmd)) continue;
         const at = `hooks.${event}[${g}].hooks[${h}].command`;
         if (hf.mode === "rewrite") { (list[h] as Json).command = want; changes.push({ file: hf.file, path: at, before: cmd, after: want }); }
         else { list.splice(h, 1); changes.push({ file: hf.file, path: at, before: cmd, after: null }); }
@@ -638,18 +639,30 @@ function mcpCheck(cmd: string[], env: SetupContext["env"]): Promise<Check> {
     // Own process group on POSIX: a terminal Ctrl-C then reaches only the CLI, whose SIGINT handler rolls back and
     // exits 130. Otherwise the server dies first and this check reports a FAIL before the handler runs.
     const child = spawn(cmd[0], cmd.slice(1), { env, stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32", windowsHide: true });
-    const reap = (): void => { child.kill(); };
+    const reap = (): void => { child.kill("SIGKILL"); };
     process.once("exit", reap);
     let buf = "";
     let init = false;
-    const done = (ok: boolean, detail?: string): void => { clearTimeout(timer); process.off("exit", reap); child.kill(); resolve({ name: "mcp", ok, detail }); };
-    const timer = setTimeout(() => done(false, "no MCP answer before timeout"), VERIFY_TIMEOUT_MS);
+    let verdict: Check | undefined;
+    const done = (ok: boolean, detail?: string): void => {
+      if (verdict !== undefined) return;
+      verdict = { name: "mcp", ok, detail };
+      clearTimeout(timer);
+      child.stdin.destroy();
+      child.kill("SIGKILL");
+    };
+    const timer = setTimeout(() => done(false, "no MCP answer before timeout (" + (init ? "tools/list" : "initialize") + ")"), VERIFY_TIMEOUT_MS);
     child.on("error", (e) => done(false, e.message));
-    child.on("exit", (code) => done(false, `server exited (${code}) before tools/list`));
+    child.once("close", (code, signal) => {
+      clearTimeout(timer);
+      process.off("exit", reap);
+      resolve(verdict ?? { name: "mcp", ok: false, detail: `server exited (${code ?? signal}) before tools/list` });
+    });
     // D-CLI-EPIPE-1: a server that dies or closes its input makes the next stdin write fail with EPIPE. With no
     // listener Node throws it as an uncaught error: the CLI exits 1 before it writes the report.
     child.stdin.on("error", (e) => done(false, `server closed its input: ${e.message}`));
     child.stdout.on("data", (d: Buffer) => {
+      if (verdict !== undefined) return;
       buf += d.toString();
       let nl;
       while ((nl = buf.indexOf("\n")) >= 0) {
@@ -665,12 +678,21 @@ function mcpCheck(cmd: string[], env: SetupContext["env"]): Promise<Check> {
           const got = [...tools].sort();
           const ok = JSON.stringify(got) === JSON.stringify(want);
           done(ok, ok ? undefined : got.length === 1 && got[0] === "ctx_doctor" ? degradedDetail(cmd[0], env) : `tools/list returned ${got.join(",")}, expected ${want.join(",")}`);
+          return;
         }
       }
     });
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
       protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "context-mode-setup", version: "2.0.0" } } }) + "\n");
   });
+}
+
+function hookProcessFailure(r: ReturnType<typeof spawnSync>): string {
+  const error = r.error as NodeJS.ErrnoException | undefined;
+  if (error?.code === "ETIMEDOUT") return `hook timed out after ${VERIFY_TIMEOUT_MS} ms (signal ${r.signal ?? "none"})`;
+  if (error) return `hook launch failed: ${error.code ?? error.message}`;
+  if (r.signal) return `hook terminated by ${r.signal}`;
+  return `hook exited ${r.status}: ${String(r.stderr ?? "").trim()}`;
 }
 
 function hookRound(row: CheckRow, env: SetupContext["env"]): Check {
@@ -682,11 +704,12 @@ function hookRound(row: CheckRow, env: SetupContext["env"]): Check {
     let t = performance.now();
     const r = spawnSync(cmd[0], cmd.slice(1), { env, input, encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
     wall.push(performance.now() - t);
-    if (r.status !== 0) return { name: "hook", ok: false, detail: `hook exited ${r.status}: ${`${r.stderr}`.trim()}` };
+    if (r.status !== 0) return { name: "hook", ok: false, detail: hookProcessFailure(r) };
     const out = `${r.stdout}`.trim(); // the golden payload is a harmless shell call: no answer, or one JSON object
     if (out) { let j: unknown; try { j = JSON.parse(out); } catch { /* below */ } if (!isObj(j)) return { name: "hook", ok: false, detail: `hook answer is not a JSON object: ${out.slice(0, 200)}` }; }
     t = performance.now();
-    spawnSync(cmd[0], ["-e", ""], { env, timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    const baseline = spawnSync(cmd[0], ["-e", ""], { env, timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    if (baseline.status !== 0) return { name: "hook", ok: false, detail: "baseline: " + hookProcessFailure(baseline) };
     bare.push(performance.now() - t);
   }
   const wallP95Ms = Math.round(p95(wall));
@@ -781,6 +804,7 @@ export function hookRunsCheck(row: CheckRow, env: SetupContext["env"]): Check {
     delete sampleEnv.CLAUDE_PROJECT_DIR; // the sample project is the payload cwd, never the caller's project
     const cmd = row.hookRunCommand;
     const r = spawnSync(cmd[0], cmd.slice(1), { env: sampleEnv, cwd: proj, input: JSON.stringify(payload), encoding: "utf8", timeout: VERIFY_TIMEOUT_MS, windowsHide: true });
+    if (r.status === null) return { name: "hook-runs", ok: false, detail: hookProcessFailure(r) };
     const bad = sampleVerdict(row.id, effect, text, { status: r.status, stdout: `${r.stdout ?? ""}`, stderr: `${r.stderr ?? ""}` });
     return bad === null ? { name: "hook-runs", ok: true } : { name: "hook-runs", ok: false, detail: bad };
   } finally {

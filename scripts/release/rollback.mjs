@@ -2,6 +2,7 @@
 // scripts/release/rollback.mjs — impl/13-build-release.md §11.3, DEVIATIONS D-M6-arch-5.
 // Hard-resets the `release` branch on <remote> to a known-good prior commit <sha>.
 // Usage: node scripts/release/rollback.mjs --sha <sha> [--remote <name-or-path>]
+import { assertForkRemote, assertDisposableCheckout } from "./fork-remote.mjs";
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { GIT_LS_REMOTE, GIT_REMOTE_NAME, LS_REMOTE_FIELD_SEP, RELEASE_BRANCH } from "../../src/core/contracts/constants.ts";
@@ -44,4 +45,5 @@ const { values } = parseArgs({
   strict: true,
 });
 if (!values.sha) fail("--sha <sha> is required");
+try { assertForkRemote(values.remote); } catch (e) { fail(e.message); }
 await main({ sha: values.sha, remote: values.remote });

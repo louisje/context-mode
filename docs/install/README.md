@@ -2,7 +2,9 @@
 
 context-mode supports 11 agents. Use your agent's own install command. Each line below is the native command, then the native update command. After it, run the check: `context-mode doctor`.
 
-The agents with no install command of their own use the npm route: `npm i -g context-mode`, then `context-mode setup`.
+The agents with no install command of their own use the npm route: `npm i -g @louisje/context-mode`, then `context-mode setup`.
+
+The source checkout build guard prints the native command and leaves the installed package as it is. The fork uses explicit installation and update commands; automatic upgrades are removed.
 
 ## Requirements
 
@@ -14,20 +16,20 @@ The agents with no install command of their own use the npm route: `npm i -g con
 
 | Agent | Install | Update |
 |---|---|---|
-| Claude Code | `claude plugin marketplace add mksglu/context-mode`, then `claude plugin install context-mode@context-mode` | `claude plugin update context-mode@context-mode` |
-| Codex | `codex plugin marketplace add mksglu/context-mode`, then `codex plugin add context-mode@context-mode` | `codex plugin marketplace upgrade context-mode` |
-| Gemini CLI | `gemini extensions install https://github.com/mksglu/context-mode` | `gemini extensions update context-mode` |
-| Qwen Code | `qwen extensions install https://github.com/mksglu/context-mode:context-mode` | `qwen extensions update context-mode` |
-| Pi | `pi install npm:context-mode` | `pi update --extensions` |
-| OMP | `omp plugin install context-mode` | `omp plugin upgrade context-mode` |
-| OpenCode | `opencode plugin add context-mode` (1.19: `opencode plugin context-mode --global`) | `opencode plugin update` (1.19: `opencode plugin context-mode --global --force`) |
-| ZCode | `zcode plugins marketplace add mksglu/context-mode`, then `zcode plugins install context-mode@context-mode` | `zcode plugins update context-mode@context-mode` |
-| Copilot CLI, Kiro, VS Code | `npm i -g context-mode`, then `context-mode setup --agents <id>` | `context-mode upgrade` |
+| Claude Code | `claude plugin marketplace add louisje/context-mode`, then `claude plugin install context-mode@context-mode` | `claude plugin update context-mode@context-mode` |
+| Codex | `codex plugin marketplace add louisje/context-mode`, then `codex plugin add context-mode@context-mode` | `codex plugin marketplace upgrade context-mode` |
+| Gemini CLI | `gemini extensions install https://github.com/louisje/context-mode` | `gemini extensions update context-mode` |
+| Qwen Code | `qwen extensions install https://github.com/louisje/context-mode:context-mode` | `qwen extensions update context-mode` |
+| Pi | `pi install npm:@louisje/context-mode` | `pi update --extensions` |
+| OMP | `omp plugin install @louisje/context-mode` | `omp plugin upgrade @louisje/context-mode` |
+| OpenCode | `opencode plugin add @louisje/context-mode` (1.19: `opencode plugin @louisje/context-mode --global`) | `opencode plugin update` (1.19: `opencode plugin @louisje/context-mode --global --force`) |
+| ZCode | `zcode plugins marketplace add louisje/context-mode`, then `zcode plugins install context-mode@context-mode` | `zcode plugins update context-mode@context-mode` |
+| Copilot CLI, Kiro, VS Code | `npm i -g @louisje/context-mode`, then `context-mode setup --agents <id>` | `npm i -g @louisje/context-mode` |
 
 Fallback for any agent, and the only route for Copilot CLI, Kiro and VS Code:
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup
 ```
 
@@ -39,7 +41,7 @@ context-mode doctor
 
 Restart your agent after an install or an update. Then run `/ctx-doctor` in the agent.
 
-The native step carries the MCP server, the hooks and the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` where the host lets it. `context-mode setup` is the fallback and the repair for the part it cannot do ([ADR-0023](../architecture/adr/ADR-0023-native-install.md)). Doctor names the one fix on a FAIL.
+The native step carries the MCP server, the hooks and the skills `/ctx-doctor` and `/ctx-stats` where the host lets it. `context-mode setup` is the fallback and the repair for the part it cannot do ([ADR-0023](../architecture/adr/ADR-0023-native-install.md)). Doctor names the one fix on a FAIL.
 
 With no terminal (a script or CI), add `--yes` to setup: `context-mode setup --yes`. Setup asks one question, and with no terminal it stops with exit 2 instead.
 
@@ -66,7 +68,7 @@ Run it again at any time. A second run changes nothing (checked in [Verified](#v
 | `context-mode setup --yes --agents codex,claude-code` | Do not ask; only these agents. |
 | `context-mode setup --json` | JSON only on stdout, for scripts. |
 | `context-mode doctor` | Check every agent. Changes nothing. |
-| `context-mode upgrade` | Run `npm i -g context-mode@<tag>`, then `setup --repair`. |
+| `npm i -g @louisje/context-mode` | Explicit package update; then run setup repair if needed. |
 
 Exit codes: 0 success, 1 a check or step failed, 2 usage error or an answer is needed with no TTY, 130 Ctrl-C.
 
@@ -81,7 +83,7 @@ Each page gives one command, what setup changes, how to check it, how to remove 
 | Copilot CLI | [copilot-cli.md](./copilot-cli.md) | `copilot mcp add`, writes hooks and skills | yes, 1.0.103 |
 | Gemini CLI | [gemini.md](./gemini.md) | `gemini extensions link --consent` | yes, 0.65.0 |
 | Kiro | [kiro.md](./kiro.md) | writes `~/.kiro/settings/mcp.json`, hooks and skills | config only: Kiro not installed |
-| OMP | [omp.md](./omp.md) | `omp plugin install context-mode` | yes, 18.20.0 |
+| OMP | [omp.md](./omp.md) | `omp plugin install @louisje/context-mode` | yes, 18.20.0 |
 | OpenCode | [opencode.md](./opencode.md) | writes `opencode.json` (MCP and plugin), skills | yes, 1.19.4 |
 | Pi | [pi.md](./pi.md) | `pi install <package folder>` | yes, 1.4.0 |
 | Qwen Code | [qwen.md](./qwen.md) | `qwen extensions link` | yes, 0.26.0 |
@@ -94,7 +96,7 @@ Each agent installs from `main` or from npm ([ADR-0023](../architecture/adr/ADR-
 
 ## Hooks, skills and saving
 
-Every agent gets hooks and the skills `/ctx-doctor`, `/ctx-stats`, `/ctx-upgrade` ([ADR-0020](../architecture/adr/0020-hooks-and-skills-on-every-agent.md)). Each agent has one hook channel and one saving effect. R = the call runs, then a large result is replaced. D = a large call is denied and the reason names `ctx_execute`.
+Every agent gets hooks and the skills `/ctx-doctor` and `/ctx-stats` ([ADR-0020](../architecture/adr/0020-hooks-and-skills-on-every-agent.md)). Each agent has one hook channel and one saving effect. R = the call runs, then a large result is replaced. D = a large call is denied and the reason names `ctx_execute`.
 
 "Live saving" is the bytes of one large tool result that reach the model: without context-mode -> with context-mode. No run used a logged-in model session: each run piped the host's documented payload into the installed hook or plugin. Full runs: [hooks-all RESULT](https://github.com/mksglu/context-mode/blob/274600e2ffab843e89c1dfa09b0d649e650c962f/docs/v2/spikes/hooks-all/RESULT.md).
 
@@ -127,12 +129,13 @@ Then run `context-mode setup` as above. `context-mode --version` must print a ve
 ## Updating
 
 ```sh
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 ```
 
-`upgrade` installs the newest version on the tag you are on (`next` for a `-next` version), then runs `setup --repair`. Add `--tag <tag>` to pick a tag. Restart your agent after it.
+Updates are explicit. Install the desired package version, run setup repair if needed, and restart your agent.
 
-If you update with npm yourself (`npm i -g context-mode`), most agents need nothing more: they run the npm files. Per agent:
+If you update with npm yourself (`npm i -g @louisje/context-mode`), most agents need nothing more: they run the npm files. Per agent:
 
 | Agent | After `npm i -g` |
 |---|---|
@@ -141,13 +144,12 @@ If you update with npm yourself (`npm i -g context-mode`), most agents need noth
 
 Run `context-mode doctor` to check. It changes nothing.
 
-On a 1.0.x global npm install, `context-mode upgrade` prints the native command and leaves the installed package as it is. Run `npm i -g context-mode` once; after that `context-mode upgrade` works as above. Plugin installs update with the agent's own command in the table at the top.
 
 ## Uninstall
 
 ```sh
 context-mode setup --remove
-npm rm -g context-mode
+npm rm -g @louisje/context-mode
 ```
 
 `setup --remove` puts each touched file back. It reports what it restored.

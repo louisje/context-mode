@@ -3,19 +3,20 @@
 ## Install
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents kiro
 ```
 
 Update:
 
 ```sh
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 ```
 
 Check: `context-mode doctor`
 
-Kiro has no install command of its own that takes the package, so setup is the install path here. `npm i -g context-mode` also gives the `context-mode` command for doctor.
+Kiro has no install command of its own that takes the package, so setup is the install path here. `npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 With no terminal (a script or CI), add `--yes`: `context-mode setup --yes --agents kiro`. Without it, setup stops with exit 2.
 
@@ -27,7 +28,7 @@ To do the setup step by hand, run `context-mode setup --print kiro` and follow w
 
 - Adds the `context-mode` entry to `~/.kiro/settings/mcp.json`. Other servers stay.
 - Writes the hooks to `~/.kiro/hooks/context-mode.json` (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse). PreToolUse and PostToolUse each get two entries: matcher `@mcp` (context-mode tools) and matcher `shell` (the `execute_bash` tool).
-- Writes the skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade` to `~/.kiro/skills/<name>/SKILL.md`.
+- Writes the skills `/ctx-doctor` and `/ctx-stats` to `~/.kiro/skills/<name>/SKILL.md`.
 - Effect: a large shell or read call is denied, and the reason names `ctx_execute` (deny + redirect). The hook exits 2 and writes the reason to stderr; Kiro blocks the call and gives that text to the agent. Kiro cannot replace a tool's output, so this is the saving effect.
 - Backs up each file first. A failed step is rolled back byte for byte.
 - Never edits `CLAUDE.md`, `AGENTS.md` or other instruction files.

@@ -365,6 +365,11 @@ async function preToolUse(ev: CanonicalHookEvent, row: AdapterRow, project: Proj
     if (subCase === "B" && tool !== undefined && isShell(tool, row)) decision = caseB(ev, row, decision0, userDeny);
     else if (subCase !== "A" && runs) decision = ALLOW;
   }
+  // Fork: soften advisory routing only on hosts with native confirmation support.
+  if (decision.kind === "deny" && decision0.kind === "deny" && decision0.advisory === true
+      && !isUserPolicyDeny(decision.reason, row) && (ev.agent === "claude-code" || ev.agent === "vscode")) {
+    return { kind: "ask", reason: decision.reason, ...(decision.rewritten === undefined ? {} : { rewritten: decision.rewritten }) };
+  }
   return decision; // no PreToolUse hint, so no throttle marker and no DB touch (D-M7-RR-2)
 }
 

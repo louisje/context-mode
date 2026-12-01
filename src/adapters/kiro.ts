@@ -91,6 +91,7 @@ export function encode(ev: CanonicalHookEvent, d: Decision, _extra?: string): Ho
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: d.text, exitCode: 0 };
+    case "ask": // No verified native confirmation channel; fail closed.
     case "deny":
       return { stdout: "", stderr: d.rewritten === undefined ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };
     case "replace":

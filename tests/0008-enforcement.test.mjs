@@ -984,7 +984,7 @@ describe("ADR-0008 decide rule table and golden rows", () => {
 
   test("inline HTTP is denied with kind http", () => {
     const cmd = `node -e "fetch('https://x.io').then(r=>r.text()).then(console.log)"`;
-    assert.deepEqual(bashNoReplace(cmd), { kind: "deny", reason: denyMessage("http", cmd, CODEX) });
+    assert.deepEqual(bashNoReplace(cmd), { kind: "deny", advisory: true, reason: denyMessage("http", cmd, CODEX) });
     const py = `python3 -c "import requests; print(requests.get('https://x.io').text)"`;
     assert.equal(bashNoReplace(py).reason, denyMessage("http", py, CODEX));
   });
@@ -1118,7 +1118,7 @@ describe("ADR-0008 decide rule table and golden rows", () => {
 
   test("D-M7-RR-1: subagent calls keep the size-guess denies (ADR-0016 case A/B/C)", () => {
     const d = decide(ev("Bash", { command: CURL }, { agentId: "sub-1", agentType: "sheller" }), CC, []);
-    assert.deepEqual(d, { kind: "deny", reason: denyMessage("curl", CURL, CC) });
+    assert.deepEqual(d, { kind: "deny", advisory: true, reason: denyMessage("curl", CURL, CC) });
   });
 
   test("D-M7-RR-1: kept on a replace row: user deny, parse-error deny, Read deny, WebFetch deny", () => {
@@ -1237,7 +1237,7 @@ describe("ADR-0008 decide rule table and golden rows", () => {
     const ps = (command) => decide({ ...ev("Bash", { command }, sub), tool: { name: "PowerShell", canonicalName: "Bash", input: { command } } }, CC, []);
     for (const cmd of ["curl https://example.com/a.json"]) {
       assert.deepEqual(ps(cmd), decide(ev("Bash", { command: cmd }, sub), CC, []), cmd);
-      assert.deepEqual(ps(cmd), { kind: "deny", reason: denyMessage("curl", cmd, CC) }, cmd);
+      assert.deepEqual(ps(cmd), { kind: "deny", advisory: true, reason: denyMessage("curl", cmd, CC) }, cmd);
     }
     assert.notEqual(ps("Get-Content big.log -TotalCount 2").kind, "deny");
   });
@@ -1576,9 +1576,8 @@ describe("ADR-0008 privacy: network call sites in src (D-PRIVACY-NET-1)", { conc
     "sendBeacon", "fetch(", "GIT_LS_REMOTE", "GIT_CLONE_ARGS", 'spawnSync("gh"', "spawnSync(npm"];
   // file -> markers it may hold, and why.
   const ALLOWED = {
-    "src/cli/commands.ts": ['spawnSync("gh"', "spawnSync(npm"], // gh issue create after a keypress (debug report); npm i -g in `context-mode upgrade`
+    "src/cli/commands.ts": ['spawnSync("gh"'], // explicit issue report after confirmation
     "src/core/contracts/constants.ts": ["fetch(", "GIT_LS_REMOTE", "GIT_CLONE_ARGS"], // the constants themselves (FETCH_CALL is a deny pattern)
-    "src/core/ops/doctor-env.ts": ["fetch(", "GIT_LS_REMOTE"], // doctor D1: GET registry.npmjs.org/-/package/context-mode/dist-tags; after an npm failure, git ls-remote --tags --refs <release repo> v* (D-DOCTOR-D1-TAGS-1)
     "src/core/sandbox/fetch.ts": ["node:http", "node:net", "node:tls", "node:dns"], // ctx_index / ctx_fetch of a URL the agent asks for
   };
   const codeLines = (text) => text.split("\n").filter((l) => {
@@ -1612,7 +1611,7 @@ describe("ADR-0008 privacy: network call sites in src (D-PRIVACY-NET-1)", { conc
 
   test("README names the zero telemetry line and each allowed call site", () => {
     const readme = readFileSync(join(ROOT, "README.md"), "utf8");
-    for (const need of ["Zero telemetry", "src/core/sandbox/fetch.ts", "git ls-remote", "gh issue create", "npm i -g context-mode", "D-PRIVACY-NET-1"]) {
+    for (const need of ["Zero telemetry", "src/core/sandbox/fetch.ts", "gh issue create", "D-PRIVACY-NET-1"]) {
       assert.ok(readme.includes(need), `README lacks ${need}`);
     }
   });

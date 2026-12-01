@@ -94,7 +94,6 @@ describe("ADR-0015 repo: removed-file gate (allow-list)", () => {
   const ALLOWED = {
     "skills/ctx-stats/SKILL.md": "x",
     "skills/ctx-doctor/SKILL.md": "x",
-    "skills/ctx-upgrade/SKILL.md": "x",
     ".claude/skills/release/SKILL.md": "x",
     "src/core/a.ts": "export const a = 1;\n",
     "package.json": JSON.stringify({ name: "context-mode" }),
@@ -255,7 +254,7 @@ describe("ADR-0015 repo: removed-file gate (allow-list)", () => {
   });
 
   test("badge data: stats.json passes the target tree; readme-stats.yml replaces update-stats.yml (D-README-STATS-1)", () => {
-    const ok = run(fixture({ ...ALLOWED, "stats.json": "{}", ".github/workflows/readme-stats.yml": "x" }));
+    const ok = run(fixture({ ...ALLOWED, "stats.json": "{}", "docs/fork/upstream-workflows/readme-stats.yml": "x" }));
     assert.equal(ok.status, 0, ok.lines.join("\n"));
     assert.deepEqual(ok.lines, ["check-removed: clean"]);
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..") + path.sep;
@@ -702,7 +701,7 @@ describe("ADR-0013 repo: scheduled workflows", () => {
   const lines = (s) => s.split("\n").map((l) => l.trim());
 
   test("weekly.yml: schedule, dispatch, one job", () => {
-    const y = read(".github/workflows/weekly.yml");
+    const y = read("docs/fork/upstream-workflows/weekly.yml");
     const l = lines(y);
     assert.ok(l.includes("name: weekly"));
     assert.ok(l.includes('schedule: [{ cron: "0 4 * * 1" }]'));
@@ -712,14 +711,14 @@ describe("ADR-0013 repo: scheduled workflows", () => {
   });
 
   test("weekly.yml: smoke on release for both agents, in order", () => {
-    const l = lines(read(".github/workflows/weekly.yml"));
+    const l = lines(read("docs/fork/upstream-workflows/weekly.yml"));
     const a = l.indexOf("- run: node scripts/release/smoke.mjs --ref release --agent claude-code");
     const b = l.indexOf("- run: node scripts/release/smoke.mjs --ref release --agent codex");
     assert.ok(a > 0 && b > a);
   });
 
   test("weekly.yml: branch-protection drift check with GITHUB_TOKEN", () => {
-    const l = lines(read(".github/workflows/weekly.yml"));
+    const l = lines(read("docs/fork/upstream-workflows/weekly.yml"));
     // Block form: the impl/13 flow map `{ GH_TOKEN: ${{ ... }} }` is not valid YAML (D-M6-Y2-1).
     const env = l.indexOf("- env:");
     assert.ok(env > 0);
@@ -728,7 +727,7 @@ describe("ADR-0013 repo: scheduled workflows", () => {
   });
 
   test("weekly.yml: npm audit omits dev deps at level high (D-M6-arch-1)", () => {
-    const l = lines(read(".github/workflows/weekly.yml"));
+    const l = lines(read("docs/fork/upstream-workflows/weekly.yml"));
     const setup = l.indexOf("- uses: actions/setup-node@v4");
     assert.ok(setup > 0);
     assert.equal(l[setup + 1], 'with: { node-version: "24.15.0" }');
@@ -737,7 +736,7 @@ describe("ADR-0013 repo: scheduled workflows", () => {
   });
 
   test("weekly.yml: no secrets other than GITHUB_TOKEN, no npx, no publish", () => {
-    const y = read(".github/workflows/weekly.yml");
+    const y = read("docs/fork/upstream-workflows/weekly.yml");
     assert.equal(y.split("secrets.").length - 1, 1);
     assert.ok(!y.includes("npx "));
     assert.ok(!y.includes("npm publish"));
@@ -823,7 +822,7 @@ describe("ADR-0013 repo: scheduled workflows", () => {
   // D-RN-GEM-1: v2.0.0-next.2 smoke hung on the gemini step until the 20-minute job timeout cancelled the job, so
   // continue-on-error never applied. The tier-2 gemini step has its own short timeout.
   test("release.yml: the tier-2 gemini smoke step has its own timeout under the job timeout (D-RN-GEM-1)", () => {
-    const l = lines(read(".github/workflows/release.yml"));
+    const l = lines(read("docs/fork/upstream-workflows/release.yml"));
     const g = l.indexOf("- run: node scripts/release/smoke.mjs --ref release-staging --agent gemini");
     assert.ok(g > 0);
     const step = [];
@@ -839,7 +838,7 @@ describe("ADR-0013 repo: main-only release workflow", () => {
   // Line-based, no regex.
 
   const root = fileURLToPath(new URL("../", import.meta.url));
-  const TEXT = readFileSync(root + ".github/workflows/release.yml", "utf8");
+  const TEXT = readFileSync(root + "docs/fork/upstream-workflows/release.yml", "utf8");
   const LINES = TEXT.split("\n");
 
   function jobs() {
@@ -1094,8 +1093,8 @@ describe("ADR-0015 repo: command skills", () => {
 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const DRAFTS = readFileSync(path.join(REPO, "docs", "architecture", "prompt-drafts.md"), "utf8");
-  const SKILLS = ["ctx-stats", "ctx-doctor", "ctx-upgrade"];
-  const TOOL = { "ctx-stats": "ctx_stats", "ctx-doctor": "ctx_doctor", "ctx-upgrade": "ctx_upgrade" };
+  const SKILLS = ["ctx-stats", "ctx-doctor"];
+  const TOOL = { "ctx-stats": "ctx_stats", "ctx-doctor": "ctx_doctor" };
 
   function draft(id) {
     const open = `<!-- id: ${id} -->\n\`\`\`text\n`;
@@ -1307,8 +1306,8 @@ describe("ADR-0015 repo: README agent lines", () => {
     // Owner main rule: "tum agentlerin kendi native install commandleri ne ise onlari kullanalim userler yabancilik cekmesin".
     // A reader who copies the cell runs the whole install: Claude Code and Codex need the marketplace step first.
     const by = Object.fromEntries(agentRows().map((r) => [r.id, r.install]));
-    assert.equal(by["claude-code"], "`claude plugin marketplace add mksglu/context-mode`<br>`claude plugin install context-mode@context-mode`");
-    assert.equal(by.codex, "`codex plugin marketplace add mksglu/context-mode`<br>`codex plugin add context-mode@context-mode`");
+    assert.equal(by["claude-code"], "`claude plugin marketplace add louisje/context-mode`<br>`claude plugin install context-mode@context-mode`");
+    assert.equal(by.codex, "`codex plugin marketplace add louisje/context-mode`<br>`codex plugin add context-mode@context-mode`");
     assert.ok(!by.gemini.includes("<br>") && !by.pi.includes("<br>"), "one-command agents keep one command");
     const rows = readFileSync(path.join(REPO, "docs/architecture/DEVIATIONS.md"), "utf8").split("\n").filter((l) => l.startsWith("| D-README-INSTALL-CELL-1 |"));
     assert.equal(rows.length, 1, "DEVIATIONS has one D-README-INSTALL-CELL-1 row");
@@ -1370,9 +1369,9 @@ describe("ADR-0015 repo: README agent lines", () => {
       const bin = r.cmds.install[0].split(" ")[0];
       for (const l of r.cmds.remove) assert.ok(l.startsWith(bin + " "), `${r.id}: remove uses ${bin}: ${l}`);
     }
-    assert.ok(renderAgentBlocks().pi.includes("\n# remove\npi remove npm:context-mode\n"), "Pi removes with pi remove");
+    assert.ok(renderAgentBlocks().pi.includes("\n# remove\npi remove npm:@louisje/context-mode\n"), "Pi removes with pi remove");
     const codex = renderAgentBlocks().codex.split("```sh\n")[1].split("\n```")[0].split("\n");
-    assert.deepEqual(codex.slice(-2), ["npm i -g context-mode", "context-mode setup --agents codex"], "Codex installs the context-mode command, then trusts the hooks");
+    assert.deepEqual(codex.slice(-2), ["npm i -g @louisje/context-mode", "context-mode setup --agents codex"], "Codex installs the context-mode command, then trusts the hooks");
   });
 });
 
@@ -1662,7 +1661,7 @@ describe("ADR-0015 repo: README thesis, links and figures (D-README-THESIS-1)", 
     let fence = false;
     readme.split("\n").forEach((line, i) => {
       if (line.startsWith("```")) { fence = !fence; return; }
-      if (fence) return;
+      if (fence || line.startsWith("This fork is based on upstream ")) return;
       const words = [];
       let w = "";
       for (const ch of line.toLowerCase() + " ") {
@@ -1845,8 +1844,8 @@ describe("ADR-0015 repo: README thesis, links and figures (D-README-THESIS-1)", 
     const why = head.slice(head.indexOf("\n## Why\n"), head.indexOf("\n## Install\n"));
     for (const need of ["The plugin is free forever", "Runs on your machine", "~/.context-mode", "Zero telemetry", "offline"]) assert.ok(why.includes(need), `Why lacks ${need}`);
     const sec = head.slice(head.indexOf("\n## Security and privacy\n"));
-    for (const need of ["zero telemetry", "src/core/sandbox/fetch.ts", "git ls-remote", "tests/0008-enforcement.test.mjs"]) assert.ok(sec.includes(need), `Security and privacy lacks ${need}`);
-    assert.ok(head.split("\n")[2].includes("free") && head.split("\n")[2].includes("local"), "the tagline says free and local");
+    for (const need of ["zero telemetry", "src/core/sandbox/fetch.ts", "tests/0008-enforcement.test.mjs"]) assert.ok(sec.includes(need), `Security and privacy lacks ${need}`);
+    assert.ok(head.includes("**A free, local plugin"), "the tagline says free and local");
     const lic = readme.slice(readme.indexOf("\n## License\n"), readme.indexOf("\n## Community\n"));
     assert.ok(lic.includes("source-available") && lic.split("\n").filter((l) => l.startsWith("1. ") || l.startsWith("2. ") || l.startsWith("3. ")).length === 3, "License names the three ELv2 limits");
   });
@@ -2006,7 +2005,7 @@ describe("ADR-0015 repo: README thesis, links and figures (D-README-THESIS-1)", 
       if (line.startsWith("```")) fence = !fence;
       if (line === "<!--") note = true;
       if (line === "-->") { note = false; continue; }
-      if (fence || note) continue;
+      if (fence || note || line.startsWith("This fork is based on upstream ")) continue;
       const words = [];
       let w = "";
       for (const ch of line.toLowerCase() + " ") {
@@ -2028,7 +2027,7 @@ describe("ADR-0015 repo: README thesis, links and figures (D-README-THESIS-1)", 
     for (const need of ["We ran the real binary", "Hooks reach each agent in one of three ways", "HOOKS-FIRE.md", "ADR-0023"]) assert.ok(proof.includes(need), `proof block lacks ${need}`);
     const sec = readme.slice(readme.indexOf("\n## Security and privacy\n"), readme.indexOf("\n## Context Mode Gateway\n"));
     assert.ok(sec.includes("\n| Call | When | File |\n"), "network calls are a table");
-    for (const f of ["src/core/sandbox/fetch.ts", "src/core/ops/doctor-env.ts", "src/cli/commands.ts"]) assert.ok(sec.includes(`](${f})`), `Security links ${f}`);
+    for (const f of ["src/core/sandbox/fetch.ts", "src/cli/commands.ts"]) assert.ok(sec.includes(`](${f})`), `Security links ${f}`);
     for (const line of sec.split("\n")) if (!line.startsWith("|")) assert.ok(line.split("`").length - 1 < 6, `Security line holds 3 or more inline-code spans: ${line.slice(0, 100)}`);
     const gw = readme.slice(readme.indexOf("\n## Context Mode Gateway\n"), readme.indexOf("\n## License\n"));
     assert.ok(gw.includes("\nAdd the Gateway when you want "), "the Gateway section says when to add it");
@@ -2334,7 +2333,7 @@ describe("ADR-0015 repo: README stats job and brand (D-README-STATS-1)", () => {
     assert.equal(after, "# x\n\n**34K GitHub stars · 835K npm downloads** (read 2026-11-14, [stats.json](stats.json)) · on the Hacker News front page\nend\n");
     assert.equal(readmeCountsLine(after, { npm_downloads: 835027, stars: 34066, read_at: "2026-11-14" }), after, "same counts: same bytes");
     assert.throws(() => readmeCountsLine("no counts line\n", { npm_downloads: 1, stars: 1, read_at: "2026-11-14" }), /counts line/);
-    const y = readRepo(".github/workflows/readme-stats.yml");
+    const y = readRepo("docs/fork/upstream-workflows/readme-stats.yml");
     assert.ok(y.includes("git diff --quiet -- stats.json README.md docs/assets/readme") && y.includes("git add stats.json README.md docs/assets/readme"), "the README job commits README.md too");
   });
 
@@ -2383,7 +2382,7 @@ describe("ADR-0015 repo: README stats job and brand (D-README-STATS-1)", () => {
   });
 
   test("readme-stats.yml: capture job daily, on each v2-design push and by hand; README job main only; commits only on change (D-README-STATS-1, D-README-HISTORY-1)", () => {
-    const y = readRepo(".github/workflows/readme-stats.yml");
+    const y = readRepo("docs/fork/upstream-workflows/readme-stats.yml");
     for (const need of ["schedule:", "cron:", "workflow_dispatch:", "contents: write", "secrets.GITHUB_TOKEN", "if: github.ref == 'refs/heads/main'",
       "build/readme-stats.mjs", "render.mjs star-history", "git diff --quiet", "PLAYWRIGHT_DIR",
       "push:", "branches: [v2-design]", "paths-ignore:", "concurrency:", "node build/readme-stats.mjs --history"]) assert.ok(y.includes(need), `readme-stats.yml lacks ${need}`);
@@ -2454,7 +2453,7 @@ describe("ADR-0015 repo: README stats job and brand (D-README-STATS-1)", () => {
     const r = readRepo(SRC + "render.mjs");
     for (const need of ["waitForFunction", "__drawn", "drawProblems(", "chartInkProblems("]) assert.ok(r.includes(need), `render.mjs lacks ${need}`);
     assert.ok(readRepo(SRC + "star-history.html").includes("window.__drawn="), "star-history.html sets the drawn signal after it draws");
-    assert.ok(readRepo(".github/workflows/readme-stats.yml").includes("node docs/assets/readme/src/render.mjs star-history"), "the daily job uses the same guarded render");
+    assert.ok(readRepo("docs/fork/upstream-workflows/readme-stats.yml").includes("node docs/assets/readme/src/render.mjs star-history"), "the daily job uses the same guarded render");
   });
 
   test("star chart PNGs: the chart area of both themes carries the drawn curve, not an empty band (D-README-STAR-1)", async () => {
@@ -2526,7 +2525,7 @@ describe("ADR-0015 repo: README stats job and brand (D-README-STATS-1)", () => {
     const count = lines.find((l) => l.startsWith("**" + k(stats.stars) + " GitHub stars"));
     assert.ok(count && lines.indexOf(count) < lines.findIndex((l) => l.startsWith("## ")), "a count line from stats.json sits above the first section");
     for (const need of [k(stats.npm_downloads) + " npm downloads", stats.read_at, "(stats.json)", "#adoption-stars-and-npm-downloads"]) assert.ok(count.includes(need), `count line lacks ${need}`);
-    assert.ok(lines[2].includes("The plugin is free forever"), "the tagline names the plugin as the free part");
+    assert.ok(lines.some(l => l.startsWith("**A free, local plugin") && l.includes("The plugin is free forever")), "the tagline names the plugin as the free part");
     const why = readme.slice(readme.indexOf("\n## Why\n"), readme.indexOf("\n## Adoption"));
     assert.ok(why.includes("The Context Mode plugin runs that work"), "Why names the plugin");
     const install = readme.slice(readme.indexOf("\n## Install\n"), readme.indexOf("<details id=\"install-"));
@@ -2581,7 +2580,7 @@ describe("ADR-0015 repo: README stats job and brand (D-README-STATS-1)", () => {
     assert.ok(r.includes("{ name: 'npm-downloads', view: 'daily'"), "render.mjs renders the daily view for the README");
     for (const v of ["daily", "weekly", "monthly", "yearly"]) assert.ok(!r.includes("name: 'npm-" + v + "'"), `render.mjs still renders npm-${v}`);
     assert.ok(html.includes('VIEW==="grid"'), "npm-downloads.html draws the grid view");
-    const y = readRepo(".github/workflows/readme-stats.yml");
+    const y = readRepo("docs/fork/upstream-workflows/readme-stats.yml");
     for (const need of ["node build/npm-downloads.mjs", "render.mjs star-history npm-downloads", "playwright sharp"]) assert.ok(y.includes(need), `readme-stats.yml lacks ${need}`);
   });
 
@@ -2712,7 +2711,7 @@ describe("ADR-0014 issue intake: score, one comment, issue state stays with main
     const a = text.indexOf("````\n", text.indexOf("## 6. A filled example")) + 5;
     const p = plan({ result: score(text.slice(a, text.indexOf("\n````", a))), author: "NONE", labels: [], comments: [] });
     assert.deepEqual(p.actions.map((x) => x.op + " " + x.name), ["label-create repro-ready", "label-add repro-ready", "label-create bug", "label-add bug"]);
-    const src = readRepo(".github/scripts/issue-intake-act.mjs") + readRepo(".github/workflows/issue-intake.yml");
+    const src = readRepo(".github/scripts/issue-intake-act.mjs") + readRepo("docs/fork/upstream-workflows/issue-intake.yml");
     for (const verb of ['"close"', '"reopen"', "issue close", "issue reopen", "state_reason"]) assert.ok(!src.includes(verb), "intake must leave issue state alone: " + verb);
   });
 
@@ -2973,7 +2972,7 @@ describe("ADR-0014 issue flow: fixed-on-main label on push, close on release (D-
   });
 
   test("fixed-on-main.yml: push to main only, issues: write and contents: read, full history, runs the label mode", () => {
-    const y = readRepo(".github/workflows/fixed-on-main.yml").split("\n").map((l) => l.trim());
+    const y = readRepo("docs/fork/upstream-workflows/fixed-on-main.yml").split("\n").map((l) => l.trim());
     for (const l of ["push:", "branches: [main]", "issues: write", "contents: read", "fetch-depth: 0", 'node-version: "24.15.0"',
       "GH_TOKEN: ${{ github.token }}", "run: node .github/scripts/fixed-on-main.mjs label"]) assert.ok(y.includes(l), l);
     const perms = y.filter((l) => l.endsWith(": write") || l.endsWith(": read"));
@@ -2982,7 +2981,7 @@ describe("ADR-0014 issue flow: fixed-on-main label on push, close on release (D-
   });
 
   test("release.yml main-close-issues: after the GitHub release, issues: write and contents: read, never fails the release", () => {
-    const L = readRepo(".github/workflows/release.yml").split("\n");
+    const L = readRepo("docs/fork/upstream-workflows/release.yml").split("\n");
     const at = L.indexOf("  main-close-issues:");
     assert.ok(at > L.indexOf("  main-github-release:"), "after main-github-release");
     const b = [];

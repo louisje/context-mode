@@ -79,6 +79,7 @@ export function encode(ev: CanonicalHookEvent, d: Decision, _extra?: string): Ho
       return { stdout: "", exitCode: 0 };
     case "hint":
       return { stdout: ev.event === "SessionStart" ? d.text : "", exitCode: 0 };
+    case "ask": // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return { stdout: "", exitCode: 0 };
       return { stdout: d.rewritten === undefined ? d.reason : d.rewritten + "\n" + d.reason, exitCode: 2 };

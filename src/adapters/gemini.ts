@@ -165,6 +165,7 @@ export function encode(ev: CanonicalHookEvent, d: Decision, _extra?: string): Ho
       // BeforeTool has no hint field: dropped (impl/10 shared encode step 1); PreCompress is advisory.
       if (!HINT_EVENTS.includes(ev.event)) return EMPTY;
       return { stdout: JSON.stringify({ hookSpecificOutput: { additionalContext: d.text } }), exitCode: 0 };
+    case "ask": // No verified native confirmation channel; fail closed.
     case "deny":
       if (!DENY_EVENTS.includes(ev.event)) return EMPTY;
       return { stdout: JSON.stringify({ decision: "deny", reason: d.rewritten === undefined ? d.reason : d.rewritten + "\n" + d.reason }), exitCode: 0 };

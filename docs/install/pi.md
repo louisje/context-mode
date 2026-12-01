@@ -3,7 +3,7 @@
 ## Install
 
 ```sh
-pi install npm:context-mode
+pi install npm:@louisje/context-mode
 ```
 
 Update:
@@ -14,13 +14,13 @@ pi update --extensions
 
 Check: `context-mode doctor`
 
-Pi-Bolt (the Pi coding agent compiled to native code) runs Pi extensions unchanged, with the same command: `pi install npm:context-mode`. It reads the same `~/.pi/agent/settings.json`. The `pi-bolt` command takes the same arguments.
+Pi-Bolt (the Pi coding agent compiled to native code) runs Pi extensions unchanged, with the same command: `pi install npm:@louisje/context-mode`. It reads the same `~/.pi/agent/settings.json`. The `pi-bolt` command takes the same arguments.
 
 Pi gets the hooks and the skills from the package. Restart Pi after the install.
 
-OMP (oh-my-pi) has its own plugin store and its own commands: `omp plugin install context-mode`. See [OMP](./omp.md).
+OMP (oh-my-pi) has its own plugin store and its own commands: `omp plugin install @louisje/context-mode`. See [OMP](./omp.md).
 
-`npm i -g context-mode` also gives the `context-mode` command for doctor.
+`npm i -g @louisje/context-mode` also gives the `context-mode` command for doctor.
 
 Setup is the fallback and the repair for what the native step cannot do:
 
@@ -35,7 +35,7 @@ To do the setup step by hand, run `context-mode setup --print pi` and follow wha
 ## What setup changes
 
 - Runs `pi install` on the installed package folder. It writes `~/.pi/agent/settings.json`.
-- Pi gets the extension (`pi/index.js`), which runs the hooks as the plugin's own event handlers inside Pi (session_start, input, tool_call, tool_result), and the shipped skills `/ctx-doctor`, `/ctx-stats` and `/ctx-upgrade`. Pi needs no MCP entry.
+- Pi gets the extension (`pi/index.js`), which runs the hooks as the plugin's own event handlers inside Pi (session_start, input, tool_call, tool_result), and the shipped skills `/ctx-doctor` and `/ctx-stats`. Pi needs no MCP entry.
 - Effect: the call runs, then a large result is replaced by a short selection that names `ctx_search` (replace). tool_result sets the new content and sends the tool's own `structuredContent` back with it. Pi keeps the tool's `details` as they were.
 - Backs up each file first. A failed step is rolled back byte for byte.
 - Never edits `CLAUDE.md`, `AGENTS.md` or other instruction files.
@@ -64,7 +64,7 @@ The package must be listed, and its `packages[]` entry in `settings.json` must n
 ## Remove
 
 ```sh
-pi remove npm:context-mode
+pi remove npm:@louisje/context-mode
 ```
 
 `pi remove` uninstalls the package and drops it from `settings.json`. If you also ran setup, undo it first:
@@ -77,8 +77,8 @@ It puts each touched file back. To remove the package too, see [Uninstall](./REA
 
 ## Known limits
 
-- Pi has no `/ctx-doctor` or `/ctx-upgrade` command (D-FU-RM-DOCS-1). Use `context-mode doctor` in a shell.
-- The hooks were fired live with Pi 1.4.0 against a fake local model (`tests/e2e/pi-fire.test.mjs`): `cat` of a 192 KB log reached the model as a short `ctx_execute` redirect. A real logged-in Pi session was not run. The git-route runs below used commit 05e97724; setup no longer uses that route.
+- Pi has no `/ctx-doctor` command (D-FU-RM-DOCS-1). Use `context-mode doctor` in a shell.
+- The hooks were fired live with Pi 1.4.0 against a fake local model (`tests/0020-fire-plugin-ext.test.mjs`): `cat` of a 192 KB log reached the model as a short `ctx_execute` redirect. A real logged-in Pi session was not run. The git-route runs below used commit 05e97724; setup no longer uses that route.
 
 ## Report a problem
 

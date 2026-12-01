@@ -3832,7 +3832,7 @@ describe("PRD-v2 section 8 / safeFetch", () => {
   function assertNamed(h, where) {
     const ua = h["user-agent"] ?? "";
     assert.ok(ua.startsWith(UA_PREFIX) && ua.endsWith(UA_SUFFIX) && ua.length > UA_PREFIX.length + UA_SUFFIX.length, where + ": user-agent " + JSON.stringify(ua));
-    assert.equal(h.accept, "*/*", where + ": accept");
+    assert.equal(h.accept, "text/markdown, text/html;q=0.9, */*;q=0.8", where + ": accept");
   }
   async function uaServer(onReq) {
     const seen = [];

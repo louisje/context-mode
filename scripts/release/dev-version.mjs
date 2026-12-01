@@ -7,6 +7,7 @@
 //   --write            set every dev version source to the highest pushed v2 tag whose commit is on HEAD. Never lowers a version.
 //   --write --push <branch>   also one commit and push to origin <branch>; if the branch moved: fetch, rebase, push again (3 tries).
 // Options: --repo <dir> (default cwd). Exit 1 on a failure, with one stderr line. Plain string ops, no regex.
+import { assertForkRemote } from "./fork-remote.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -90,6 +91,7 @@ function check(repo) {
 }
 
 function write(repo, branch) {
+  if (branch !== undefined) { try { assertForkRemote(REMOTE, repo); } catch (e) { fail(e.message); } }
   const t = pushedTags(repo);
   if (t.error) fail(t.error, 2);
   const top = t.tags[0];

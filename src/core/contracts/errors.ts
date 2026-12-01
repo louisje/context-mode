@@ -26,9 +26,9 @@ export const ERROR_TEXT: Readonly<Record<ErrorCode, string>> = Object.freeze({
   SCHEMA_STALE: "context.db schema is version <found>, expected <want>. Fix: run ctx_doctor.",
   NO_GIT_DIR: "No git repository at <path>. Fix: run context-mode inside a git repository.",
   NO_HOME: "Env var <name> is not set. Fix: set <name> to your home directory.",
-  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: run ctx_upgrade.", // impl/07 §1 Errors
-  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: run ctx_upgrade again.", // impl/07 §6 Errors
-  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and re-run ctx_upgrade.", // impl/07 §2 Errors
+  PLUGIN_ROOT_MISSING: "Plugin root for <agent> not found at <path>. Fix: reinstall or run setup manually.", // impl/07 §1 Errors
+  BUNDLE_HASH_MISMATCH: "Fetched bundle hash does not match SHA256SUMS. Fix: reinstall manually.", // impl/07 §6 Errors
+  CONFIG_PARSE_FAILED: "<agent> config at <path> did not parse as <format>. Fix: fix the syntax error and run setup manually.", // impl/07 §2 Errors
 });
 
 // impl/01 §4.3: one left-to-right scan for <name> tokens, no regex.

@@ -46,6 +46,7 @@ const COMMAND_STARTS = ";&|(`\n\r"; // a command can start after these (parse-er
 
 const ALLOW: Decision = Object.freeze({ kind: "allow" }) as Decision;
 const deny = (reason: string): Decision => ({ kind: "deny", reason });
+const advisory = (reason: string): Decision => ({ kind: "deny", reason, advisory: true });
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 const present = (v: unknown): boolean => v !== undefined && v !== null;
 const has = (list: readonly string[], v: string): boolean => list.includes(v);
@@ -210,7 +211,7 @@ function neverDenied(url: string): boolean {
 
 function webFetch(input: Record<string, unknown>, row: AdapterRow): Decision {
   const url = str(input.url) ?? "";
-  return neverDenied(url) ? ALLOW : deny(denyMessage("webfetch", url, row));
+  return neverDenied(url) ? ALLOW : advisory(denyMessage("webfetch", url, row));
 }
 
 // ---------- step 5: Bash ----------
@@ -229,7 +230,7 @@ function bash(ev: CanonicalHookEvent, row: AdapterRow, input: Record<string, unk
   if (!hasReplace(row) || isSubagentCall(ev)) {
     for (const c of cmds) {
       const kind = denyKind(c);
-      if (kind !== null) return deny(denyMessage(kind, cmd, row, str(input.description)));
+      if (kind !== null) return advisory(denyMessage(kind, cmd, row, str(input.description)));
     }
   }
   return shellDump(ev, cmds, row, root) ?? psShellDump(ev, cmd, row, root) ?? ALLOW; // 6a: file size known by stat, kept (D-M7-RR-1)

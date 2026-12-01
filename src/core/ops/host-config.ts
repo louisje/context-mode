@@ -10,8 +10,8 @@ import {
   AGENT_ARG, HOST_CONFIG_TEXT_PATH, HOST_NODE_COMMAND, JSON_INDENT_UNIT, JSONC_EXT,
   MCP_ARGS_FIELD, MCP_COMMAND_FIELD, NPM_VERSION_SEP, OPENCODE_CONFIG_FILES, OPENCODE_GIT_SPEC, OPENCODE_NPM_LATEST,
   OPENCODE_NPM_SPEC_PREFIX, OPENCODE_PACKAGE_FIELD, OPENCODE_PLUGIN_KEY, OWN_MCP_ENTRY, PI_GIT_PACKAGE, PI_NPM_LATEST,
-  PI_PACKAGE_SOURCE_KEY, PI_PACKAGES_KEY, SERVER_ENTRY_FILE, TOML_EXT, V1_PATH_SEPS, V1_PI_PACKAGE,
-  EXE_SUFFIX,
+  PI_PACKAGE_SOURCE_KEY, PI_PACKAGES_KEY, SERVER_ENTRY_FILE, TOML_EXT, V1_PATH_SEPS,
+  EXE_SUFFIX, FORK_NPM_PACKAGE,
 } from "../contracts/constants.ts";
 import { CtxError } from "../contracts/errors.ts";
 import { atomicWriteFile } from "./atomic-file.ts";
@@ -508,11 +508,11 @@ function ownTargets(agent: AgentId, accept: OwnAccept): OwnTarget[] {
   if (agent === "opencode") {
     const alt = accept.listEntries ?? [];
     // The bare v1 spec stays a v1 finding (detect-v1.ts); the versioned npm form and the setup plugin path are native.
-    const native = (x: unknown): boolean => { const s = opencodeSpec(x); return typeof s === "string" && (s.startsWith(OPENCODE_NPM_SPEC_PREFIX) || alt.includes(s)); };
+    const native = (x: unknown): boolean => { const s = opencodeSpec(x); return typeof s === "string" && (s === FORK_NPM_PACKAGE || s.startsWith(OPENCODE_NPM_SPEC_PREFIX) || alt.includes(s)); };
     return [listTarget(OPENCODE_PLUGIN_KEY, (x) => opencodeSpec(x) === OPENCODE_GIT_SPEC, swapField(OPENCODE_PACKAGE_FIELD, OPENCODE_NPM_LATEST), native)];
   }
   if (agent === "pi") {
-    const npm = isNpmOf(V1_PI_PACKAGE);
+    const npm = isNpmOf(`npm:${FORK_NPM_PACKAGE}`);
     return [listTarget(PI_PACKAGES_KEY, (x) => piSource(x) === PI_GIT_PACKAGE, swapField(PI_PACKAGE_SOURCE_KEY, PI_NPM_LATEST), (x) => npm(piSource(x)))];
   }
   return [];

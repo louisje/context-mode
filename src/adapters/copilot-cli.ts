@@ -135,6 +135,7 @@ export function encode(ev: CanonicalHookEvent, d: Decision, _extra?: string): Ho
       return EMPTY;
     case "hint":
       return ev.event === "PostToolUse" ? EMPTY : { stdout: JSON.stringify({ additionalContext: d.text }), exitCode: 0 };
+    case "ask": // No verified native confirmation channel; fail closed.
     case "deny":
       if (ev.event !== "PreToolUse") return EMPTY;
       return {

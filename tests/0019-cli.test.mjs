@@ -130,7 +130,7 @@ describe("ADR-0019 cli", () => {
 
     // ---------- D7: help, exit codes, streams ----------
 
-    for (const [name, args] of [["main", ["--help"]], ["setup", ["setup", "--help"]], ["doctor", ["doctor", "--help"]], ["upgrade", ["upgrade", "--help"]]]) {
+    for (const [name, args] of [["main", ["--help"]], ["setup", ["setup", "--help"]], ["doctor", ["doctor", "--help"]]]) {
       test(`[M7] cli/help-golden: context-mode ${args.join(" ")} equals e2e/golden/cli/help-${name}.txt`, (t) => {
         const s = sandbox(t);
         const r = run(s, args);
@@ -144,7 +144,7 @@ describe("ADR-0019 cli", () => {
 
     test("[M7] cli/help-word: `context-mode help <command>` prints that command's help; an unknown topic is exit 2", (t) => {
       const s = sandbox(t);
-      for (const cmd of ["setup", "doctor", "upgrade"]) {
+      for (const cmd of ["setup", "doctor"]) {
         const r = run(s, ["help", cmd]);
         assert.equal(r.status, 0, r.stderr);
         assert.equal(r.stdout, readFileSync(path.join(GOLDEN, `help-${cmd}.txt`), "utf8"));
@@ -180,7 +180,7 @@ describe("ADR-0019 cli", () => {
 
     test("[M7] cli/help-short: -h works on every command and writes nothing", (t) => {
       const s = sandbox(t);
-      for (const cmd of ["setup", "doctor", "upgrade"]) {
+      for (const cmd of ["setup", "doctor"]) {
         const r = run(s, [cmd, "-h"]);
         assert.equal(r.status, 0);
         assert.match(r.stdout, new RegExp(`Usage: context-mode ${cmd}`));
@@ -404,43 +404,13 @@ describe("ADR-0019 cli", () => {
       assert.equal(JSON.parse(ok.stdout).agents.find((a) => a.id === "codex").status, "PASS");
     });
 
-    // ---------- upgrade ----------
-
-    test("[M7] cli/upgrade: npm i -g context-mode@<tag>, then the new package runs setup --repair", { skip: process.platform === "win32" && "fake npm is an sh script" }, (t) => {
+    test("fork CLI rejects upgrade without invoking npm", (t) => {
       const s = sandbox(t);
-      const f = codexHome(s);
-      const root = path.join(s.root, "npmroot");
-      cpSync(s.pkg, path.join(root, "context-mode"), { recursive: true });
-      fakeBin(s, "npm", `echo "npm $*" >> "$LOG"\nif [ "$1" = root ]; then echo "${root}"; fi\nexit 0`);
-      const dry = run(s, ["upgrade", "--dry-run", "--tag", "next"]);
-      assert.equal(dry.status, 0, dry.stderr);
-      assert.match(dry.stdout, /npm i -g context-mode@next/);
-      assert.equal(existsSync(s.env.LOG), false, "--dry-run runs nothing");
-      const r = run(s, ["upgrade", "--yes", "--tag", "next"]);
-      assert.equal(r.status, 0, r.stdout + r.stderr);
-      const log = readFileSync(s.env.LOG, "utf8");
-      assert.match(log, /npm i -g context-mode@next/);
-      assert.match(readFileSync(f, "utf8"), new RegExp(path.join(root, "context-mode", "server.mjs").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    });
-
-    test("[US] cli/upgrade-tag: with no --tag, upgrade stays on the dist-tag of the running version (D-US-1)", (t) => {
-      const s = sandbox(t);
-      writeFileSync(path.join(s.pkg, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.0-next.900", type: "module" }));
-      const next = run(s, ["upgrade", "--dry-run"]);
-      assert.equal(next.status, 0, next.stderr);
-      assert.match(next.stdout, /^npm i -g context-mode@next$/m);
-      const pinned = run(s, ["upgrade", "--dry-run", "--tag", "latest"]);
-      assert.match(pinned.stdout, /^npm i -g context-mode@latest$/m, "--tag wins");
-      writeFileSync(path.join(s.pkg, "package.json"), JSON.stringify({ name: "context-mode", version: "2.0.1", type: "module" }));
-      assert.match(run(s, ["upgrade", "--dry-run"]).stdout, /^npm i -g context-mode@latest$/m);
-    });
-
-    test("[M7] cli/upgrade-fail: npm failing is exit 1 with the command to retry", (t) => {
-      const s = sandbox(t);
-      fakeBin(s, "npm", `echo "E404" >&2\nexit 1`);
+      fakeBin(s, "npm", `echo npm >> "$LOG"\nexit 1`);
       const r = run(s, ["upgrade", "--yes"]);
-      assert.equal(r.status, 1);
-      assert.match(r.stderr, /Fix: npm i -g context-mode@latest/);
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /unknown command/);
+      assert.equal(existsSync(s.env.LOG), false);
     });
 
     // ---------- D6 issue report ----------
@@ -458,7 +428,7 @@ describe("ADR-0019 cli", () => {
       assert.ok(!report.includes(s.home), "home dir is redacted");
       assert.match(report, /fingerprint: [0-9a-f]{12}/);
       assert.match(report, /codex/);
-      assert.match(r.stderr, /gh issue create --repo mksglu\/context-mode/);
+      assert.match(r.stderr, /gh issue create --repo louisje\/context-mode/);
     });
 
     test("[M7] cli/report-server-closes-stdin: a server that closes its input is a FAIL row with a report, not a crash (D-CLI-EPIPE-1)", (t) => {
@@ -472,7 +442,7 @@ describe("ADR-0019 cli", () => {
         // POSIX: closeSync(0) closes the read end for certain, so the CLI write is an EPIPE. Windows keeps the pipe: it times out.
         if (process.platform !== "win32") assert.match(r.stderr, /mcp: server closed its input/, r.stderr);
         assert.match(r.stderr, /Debug report \(redacted\)/, r.stderr);
-        assert.match(r.stderr, /gh issue create --repo mksglu\/context-mode/);
+        assert.match(r.stderr, /gh issue create --repo louisje\/context-mode/);
         assert.ok(readdirSync(path.join(s.home, ".context-mode", "reports")).length >= 1);
       }
     });
@@ -514,7 +484,7 @@ describe("ADR-0019 cli", () => {
       assert.ok(!existsSync(s.env.LOG) || !readFileSync(s.env.LOG, "utf8").includes("issue create"));
       const yes = pty(s, ["setup", "--agents", "codex"], [{ expect: "Apply", send: "y" }, { expect: "Open an issue", send: "y" }], { env: { CM_FAKE_BROKEN: "1" } });
       assert.equal(yes.code, 1, yes.out);
-      assert.match(readFileSync(s.env.LOG, "utf8"), /gh issue create --repo mksglu\/context-mode/);
+      assert.match(readFileSync(s.env.LOG, "utf8"), /gh issue create --repo louisje\/context-mode/);
     });
 
     test("[M7] cli/pty-ctrl-c: Ctrl-C mid-apply exits 130 and leaves files byte-identical or fully applied", { skip: !hasPython }, (t) => {

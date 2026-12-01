@@ -5,20 +5,43 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import {
-  D1_CAUSE_JOIN, D1_DEFAULT_TAG, D1_DEV_BUILD_DETAIL, D1_GIT_CANCEL, D1_GIT_CHECK_FIX, D1_GIT_EXIT, D1_GIT_MISSING, D1_GIT_NO_START,
-  D1_GIT_NO_TAG, D1_GIT_TIMEOUT, D1_LATEST_AHEAD, D1_LATEST_PASS, D1_LATEST_UNKNOWN, D1_LATEST_UPDATE, D1_NO_VERSION, D1_NPM_CHECK_FIX,
-  D1_NPM_ERROR, D1_NPM_HTTP, D1_NPM_NO_TAG, D1_NPM_TIMEOUT, D1_PACKAGE_FILE, D1_PREFIX, D1_PRERELEASE_SEP, D1_SOURCE_NPM, D1_SOURCE_TAGS,
-  D10_DETAIL, D10_PERMISSION_DETAIL, D10_PERMISSION_FIX, D10_PERMISSION_MISSING_DETAIL, D11_PASS_DETAIL, D11_POSIX_DETAIL, D11_POSIX_FIX, D11_RUNTIME_DETAIL, D11_RUNTIME_FIX, D11_WIN_DETAIL, D11_WIN_FIX, D2_BUN_DETAIL, D2_NODE_DETAIL, D2_NODE_FIX,
-  D2_SQLITE_DETAIL, D2_SQLITE_FIX, D4_REASON_JOIN, D6_IN_PROCESS_DETAIL, D6_UNKNOWN_DETAIL, D7_DETAIL, D7_FIX, D7_NO_PROJECT_DETAIL, DOCTOR_FIX_UPGRADE, DOCTOR_NEEDS_PROJECT_DETAIL,
-  DOCTOR_GIT_TIMEOUT_MS, DOCTOR_LABEL, DOCTOR_PASS_DETAIL, GIT_BIN, GIT_LS_REMOTE, GIT_LS_REMOTE_TAG_ARGS, GIT_NO_PROMPT_ENV, GIT_SHA_HEX_LEN,
-  LS_REMOTE_FIELD_SEP, NODE_MIN, NODE_VERSION_PREFIX, NODE_VERSION_SEP, RELEASE_REPO_URL, RELEASE_TAG_PATTERN, RELEASE_TAG_REF_PREFIX,
+  D1_DEFAULT_TAG,
+  D1_PACKAGE_FILE,
+  D1_PRERELEASE_SEP,
+  D10_DETAIL,
+  D10_PERMISSION_DETAIL,
+  D10_PERMISSION_FIX,
+  D10_PERMISSION_MISSING_DETAIL,
+  D11_PASS_DETAIL,
+  D11_POSIX_DETAIL,
+  D11_POSIX_FIX,
+  D11_RUNTIME_DETAIL,
+  D11_RUNTIME_FIX,
+  D11_WIN_DETAIL,
+  D11_WIN_FIX,
+  D2_BUN_DETAIL,
+  D2_NODE_DETAIL,
+  D2_NODE_FIX,
+  D2_SQLITE_DETAIL,
+  D2_SQLITE_FIX,
+  D4_REASON_JOIN,
+  D6_IN_PROCESS_DETAIL,
+  D6_UNKNOWN_DETAIL,
+  D7_DETAIL,
+  D7_FIX,
+  D7_NO_PROJECT_DETAIL,
+  DOCTOR_NEEDS_PROJECT_DETAIL,
+  DOCTOR_LABEL,
+  DOCTOR_PASS_DETAIL,
+  NODE_MIN,
+  NODE_VERSION_PREFIX,
+  NODE_VERSION_SEP,
   EXEC_LANGUAGES,
   SQLITE_MODULE,
 } from "../contracts/constants.ts";
 import type { AdapterRow, DoctorCheckId, DoctorRow, HostPermission, ProjectContext, ToolContext } from "../contracts/types.ts";
 import { CtxError } from "../contracts/errors.ts";
 import { findRuntime, lookupRuntime } from "../sandbox/runtimes.ts";
-import { runProcess, type RunResult } from "../sandbox/spawn.ts";
 
 function pass(id: DoctorCheckId, detail: string = DOCTOR_PASS_DETAIL): DoctorRow {
   return { id, label: DOCTOR_LABEL[id], status: "PASS", detail };
@@ -31,17 +54,6 @@ function fail(id: DoctorCheckId, detail: string, fixCommand: string): DoctorRow 
 }
 function warn(id: DoctorCheckId, detail: string, fixCommand: string): DoctorRow {
   return { id, label: DOCTOR_LABEL[id], status: "WARN", detail, fixCommand };
-}
-
-export interface VersionInput {
-  bundleSha: string | undefined; // BUNDLE_SHA; undefined in dev/test builds (D-M5-arch-5)
-  version: string | undefined;   // the installed version from <bundleDir>/package.json (bundleVersion)
-  registryUrl: string;           // D1_REGISTRY_URL; read first (D-DOCTOR-D1-TAGS-1)
-  timeoutMs: number;             // DOCTOR_GIT_TIMEOUT_MS; one limit for the registry read and for git (each)
-  env: Record<string, string>;   // live env: PATH finds git, HOME for its config
-  cwd: string;
-  signal: AbortSignal;
-  updateCommand?: string;        // the agent's own update command (UPGRADE_HOST_COMMAND); default "run ctx_upgrade"
 }
 
 /** D-DOCTOR-D1-CAUSE-1: the version in <bundleDir>/package.json; no file or no string version is undefined. */
@@ -62,47 +74,6 @@ export function channelOf(version: string): string {
   const dot = pre.indexOf(".");
   const tag = dot < 0 ? pre : pre.slice(0, dot);
   return tag === "" ? D1_DEFAULT_TAG : tag;
-}
-
-function firstLine(b: Buffer): string {
-  const text = b.toString("utf8").trim();
-  const nl = text.indexOf("\n");
-  return (nl < 0 ? text : text.slice(0, nl)).trim();
-}
-
-// The exact git cause, one line (D-DOCTOR-D1-CAUSE-1).
-function gitCause(r: RunResult, timeoutMs: number): string {
-  if (r.killed === "timeout") return D1_GIT_TIMEOUT(timeoutMs);
-  if (r.killed === "cancel") return D1_GIT_CANCEL;
-  if (r.exitCode === null) return D1_GIT_NO_START;
-  return D1_GIT_EXIT(r.exitCode, firstLine(r.stderr));
-}
-
-type Latest = { ok: true; version: string } | { ok: false; cause: string };
-
-/** D1 npm cause text (exported for the exact-string test, D-D1-CAUSE-SPACE-1). */
-export function fetchCause(err: unknown, timeoutMs: number): string {
-  const name = err instanceof Error ? err.name : "";
-  if (name === "TimeoutError") return D1_NPM_TIMEOUT(timeoutMs);
-  const cause = err instanceof Error && err.cause instanceof Error ? err.cause : err;
-  const code = typeof cause === "object" && cause !== null && "code" in cause && typeof cause.code === "string" ? cause.code : "";
-  const msg = cause instanceof Error ? cause.message : String(cause);
-  // D-D1-CAUSE-SPACE-1: Node's refused fetch has code ECONNREFUSED and an empty message; join only the parts that exist.
-  const parts = code !== "" && !msg.includes(code) ? [code, msg] : [msg];
-  return D1_NPM_ERROR(parts.filter((part) => part !== "").join(" "));
-}
-
-// The latest version of the channel from the npm registry dist-tags (D-PRIVACY-NET-1 lists it).
-async function npmLatest(url: string, tag: string, signal: AbortSignal, timeoutMs: number): Promise<Latest> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) });
-    if (!res.ok) return { ok: false, cause: D1_NPM_HTTP(res.status) };
-    const body: unknown = await res.json();
-    const v = typeof body === "object" && body !== null ? (body as Record<string, unknown>)[tag] : undefined;
-    return typeof v === "string" && v !== "" ? { ok: true, version: v } : { ok: false, cause: D1_NPM_NO_TAG(tag) };
-  } catch (err) {
-    return { ok: false, cause: fetchCause(err, timeoutMs) };
-  }
 }
 
 export interface ParsedVersion {
@@ -145,64 +116,10 @@ export function compareVersions(a: string, b: string): -1 | 0 | 1 | null {
   return sign((x.pre[1] ?? -1) - (y.pre[1] ?? -1));
 }
 
-// The highest release tag of the channel in `git ls-remote --tags --refs` output ("<sha>\t refs/tags/v<version>" lines).
-function highestTag(stdout: string, tag: string): string | undefined {
-  let best: string | undefined;
-  for (const line of stdout.split("\n")) {
-    const [sha, ref] = line.trim().split(LS_REMOTE_FIELD_SEP);
-    if (sha === undefined || sha.length !== GIT_SHA_HEX_LEN || ref === undefined || !ref.startsWith(RELEASE_TAG_REF_PREFIX)) continue;
-    const v = ref.slice(RELEASE_TAG_REF_PREFIX.length);
-    if (parseVersion(v) === null || channelOf(v) !== tag) continue;
-    if (best === undefined || compareVersions(v, best) === 1) best = v;
-  }
-  return best;
-}
-
-// The installed version vs the latest of its channel from one source. Unparseable versions fall back to equal-or-not.
-function versionRow(head: string, installed: string, tag: string, source: string, latest: string, tail: string, update: string): DoctorRow {
-  const cmp = compareVersions(installed, latest) ?? (installed === latest ? 0 : -1);
-  if (cmp === 0) return pass("D1", head + D1_LATEST_PASS(tag, source) + tail);
-  if (cmp > 0) return pass("D1", head + D1_LATEST_AHEAD(tag, source, latest) + tail);
-  return warn("D1", head + D1_LATEST_UPDATE(tag, source, latest) + tail, update); // D-R49-DOCTOR-1339-1: an update works today, so WARN
-}
-
-// D1 (D-DOCTOR-D1-TAGS-1, D-DOCTOR-D1-CAUSE-1): the installed version vs the latest version of its channel (channelOf:
-// "2.0.0-next.32" is next, "1.0.169" is latest), compared as numbers, never as commit shas: the bundle sha is the source
-// commit and the release branch head is a CI-built commit, so the two never match. Order of sources:
-//   1. npm dist-tag of the channel decides first: the user can only install what npm has (a tag can exist before or
-//      without an npm publish, as v2.0.0-next.31 did).
-//   2. Only when npm does not answer: the highest v* tag of the channel from `git ls-remote --tags --refs`, through the
-//      git binary found on PATH (git.exe on Windows, started directly).
-// Equal is PASS, lower is WARN with both versions and the agent's own update command, higher (a build ahead of the releases) is PASS naming
-// both. Every detail starts with "<version> (<short sha>): " and names the exact cause of a source that failed. A dev
-// build, no version, or no answer from either source is UNKNOWN with the command that checks it by hand, never FAIL
-// (ADR-0010 D1). Never throws.
-export async function checkVersion(i: VersionInput): Promise<DoctorRow> {
-  if (i.bundleSha === undefined) return unknown("D1", D1_DEV_BUILD_DETAIL);
-  const head = D1_PREFIX(i.version, i.bundleSha) + ": ";
-  if (i.version === undefined) return unknown("D1", head + D1_LATEST_UNKNOWN + ", " + D1_NO_VERSION, D1_NPM_CHECK_FIX);
-  const tag = channelOf(i.version);
-  const update = i.updateCommand ?? DOCTOR_FIX_UPGRADE;
-  const git = findRuntime(GIT_BIN, i.env); // found before the first await: a sync PATH lookup, read only if npm fails
-  const npm = await npmLatest(i.registryUrl, tag, i.signal, i.timeoutMs);
-  if (npm.ok) return versionRow(head, i.version, tag, D1_SOURCE_NPM, npm.version, "", update);
-  let cause = D1_GIT_MISSING;
-  if (git !== null) {
-    const r = await runProcess([git, GIT_LS_REMOTE, ...GIT_LS_REMOTE_TAG_ARGS, RELEASE_REPO_URL, RELEASE_TAG_PATTERN], {
-      cwd: i.cwd,
-      env: { ...i.env, ...GIT_NO_PROMPT_ENV },
-      signal: i.signal,
-      timeoutMs: i.timeoutMs,
-    });
-    if (r.exitCode === 0 && r.killed === null) {
-      const latest = highestTag(r.stdout.toString("utf8"), tag);
-      if (latest !== undefined) return versionRow(head, i.version, tag, D1_SOURCE_TAGS, latest, D1_CAUSE_JOIN + npm.cause, update);
-      cause = D1_GIT_NO_TAG(tag);
-    } else {
-      cause = gitCause(r, i.timeoutMs);
-    }
-  }
-  return unknown("D1", head + D1_LATEST_UNKNOWN + ", " + npm.cause + D1_CAUSE_JOIN + cause, git === null ? D1_NPM_CHECK_FIX : D1_GIT_CHECK_FIX);
+/** Fork: report installed version without contacting a registry or git remote. */
+export function checkLocalVersion(bundleSha: string | undefined, version: string | undefined): DoctorRow {
+  const detail = `Installed version: ${version ?? "unknown"}${bundleSha ? ` (${bundleSha.slice(0, 12)})` : ""}; remote version check disabled (offline fork).`;
+  return version === undefined ? unknown("D1", detail) : pass("D1", detail);
 }
 
 export interface NodeInput {

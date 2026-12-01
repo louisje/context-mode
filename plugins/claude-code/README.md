@@ -1,4 +1,6 @@
-# Context Mode
+# Context Mode (Louisje fork)
+
+This fork is based on upstream v2.2.4. Packages are distributed through GitHub Packages, not npmjs. Configure `@louisje:registry=https://npm.pkg.github.com` and authenticate with GitHub Packages before installing. Native git installation should use `louisje/context-mode`. Doctor checks local state; automatic upgrade and remote version checks are removed. Upstream statistics and benchmarks below describe upstream, not this fork.
 
 **A free, local plugin for 11 coding agents. It keeps tool output out of your agent's context window and keeps all usage data on your machine. The plugin is free forever.**
 
@@ -60,7 +62,7 @@ Claude Code, Codex, Gemini CLI and Qwen Code install from GitHub, and each of th
 <details id="install-claude-code"><summary><b>Claude Code</b></summary>
 
 ```sh
-claude plugin marketplace add mksglu/context-mode
+claude plugin marketplace add louisje/context-mode
 claude plugin install context-mode@context-mode
 ```
 
@@ -79,10 +81,10 @@ Hooks ✓ (package) · MCP ✓ · Skills ✓
 <details id="install-codex"><summary><b>Codex</b></summary>
 
 ```sh
-codex plugin marketplace add mksglu/context-mode
+codex plugin marketplace add louisje/context-mode
 codex plugin add context-mode@context-mode
 # one-time step: trust the plugin hooks
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents codex
 ```
 
@@ -101,7 +103,7 @@ Hooks ✓ (hook file) · MCP ✓ · Skills ✓
 <details id="install-gemini"><summary><b>Gemini CLI</b></summary>
 
 ```sh
-gemini extensions install https://github.com/mksglu/context-mode
+gemini extensions install https://github.com/louisje/context-mode
 ```
 
 ```sh
@@ -119,7 +121,7 @@ Hooks ✓ (package) · MCP ✓ · Skills ✓
 <details id="install-qwen"><summary><b>Qwen Code</b></summary>
 
 ```sh
-qwen extensions install https://github.com/mksglu/context-mode:context-mode
+qwen extensions install https://github.com/louisje/context-mode:context-mode
 ```
 
 ```sh
@@ -137,7 +139,7 @@ Hooks ✓ (package) · MCP ✓ · Skills ✓
 <details id="install-pi"><summary><b>Pi</b></summary>
 
 ```sh
-pi install npm:context-mode
+pi install npm:@louisje/context-mode
 ```
 
 ```sh
@@ -146,7 +148,7 @@ pi update --extensions
 # check
 pi list
 # remove
-pi remove npm:context-mode
+pi remove npm:@louisje/context-mode
 ```
 
 Hooks ✓ (the plugin's own event handlers) · MCP ✓ (ctx tools built into the plugin) · Skills ✓
@@ -155,16 +157,16 @@ Hooks ✓ (the plugin's own event handlers) · MCP ✓ (ctx tools built into the
 <details id="install-omp"><summary><b>OMP</b></summary>
 
 ```sh
-omp plugin install context-mode
+omp plugin install @louisje/context-mode
 ```
 
 ```sh
 # update
-omp plugin upgrade context-mode
+omp plugin upgrade @louisje/context-mode
 # check
 omp plugin list
 # remove
-omp plugin uninstall context-mode
+omp plugin uninstall @louisje/context-mode
 ```
 
 Hooks ✓ (the plugin's own event handlers) · MCP ✓ (ctx tools built into the plugin) · Skills ✓
@@ -173,7 +175,7 @@ Hooks ✓ (the plugin's own event handlers) · MCP ✓ (ctx tools built into the
 <details id="install-opencode"><summary><b>OpenCode</b></summary>
 
 ```sh
-opencode plugin add context-mode
+opencode plugin add @louisje/context-mode
 ```
 
 ```sh
@@ -192,13 +194,14 @@ Hooks ✓ (the plugin's own event handlers) · MCP ✓ · Skills ✓
 <details id="install-copilot-cli"><summary><b>Copilot CLI</b></summary>
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents copilot-cli
 ```
 
 ```sh
 # update
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 # check
 context-mode doctor --agents copilot-cli
 copilot mcp list
@@ -212,13 +215,14 @@ Hooks ✓ (hook file) · MCP ✓ · Skills ✓
 <details id="install-kiro"><summary><b>Kiro</b></summary>
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents kiro
 ```
 
 ```sh
 # update
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 # check
 context-mode doctor --agents kiro
 # remove
@@ -231,13 +235,14 @@ Hooks ✓ (hook file) · MCP ✓ · Skills ✓
 <details id="install-vscode"><summary><b>VS Code (Copilot)</b></summary>
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup --agents vscode
 ```
 
 ```sh
 # update
-context-mode upgrade
+npm i -g @louisje/context-mode
+context-mode setup --repair
 # check
 context-mode doctor --agents vscode
 # remove
@@ -250,7 +255,7 @@ Hooks ✓ (hook file) · MCP ✓ · Skills ✓
 <details id="install-zcode"><summary><b>ZCode</b></summary>
 
 ```sh
-zcode plugins marketplace add mksglu/context-mode
+zcode plugins marketplace add louisje/context-mode
 zcode plugins install context-mode@context-mode
 ```
 
@@ -270,7 +275,7 @@ Hooks ✓ (hook file) · MCP ✓ · Skills ✓
 The npm route works for every agent:
 
 ```sh
-npm i -g context-mode
+npm i -g @louisje/context-mode
 context-mode setup
 ```
 
@@ -278,7 +283,7 @@ Setup is also the repair. It shows a plan, saves your earlier config, then appli
 
 ```sh
 context-mode setup --remove
-npm rm -g context-mode
+npm rm -g @louisje/context-mode
 ```
 
 Restart the agent, then run `/ctx-doctor` in it. Each check prints PASS or a fix command, and the [Doctor guide](https://contextmode.ai/docs/engine/doctor?utm_source=github&utm_medium=readme&utm_content=install-doctor) explains each check.
@@ -448,7 +453,7 @@ Next, what happens inside one tool call, in [How it works](#how-it-works).
 
 One tool call, in time order, from the install to a hook error.
 
-1. **Install.** Each agent's own install command adds the MCP server, the hooks and the skills `ctx-doctor`, `ctx-stats` and `ctx-upgrade` to that agent's config folder, for example `~/.codex/skills/<name>/SKILL.md`. `context-mode setup` writes or repairs any part the native command leaves out ([ADR-0023](https://github.com/mksglu/context-mode/blob/v2.2.4/docs/architecture/adr/ADR-0023-native-install.md)).
+1. **Install.** Each agent's own install command adds the MCP server, the hooks and the skills `ctx-doctor` and `ctx-stats` to that agent's config folder, for example `~/.codex/skills/<name>/SKILL.md`. `context-mode setup` writes or repairs any part the native command leaves out ([ADR-0023](https://github.com/mksglu/context-mode/blob/v2.2.4/docs/architecture/adr/ADR-0023-native-install.md)).
 2. **Session start.** The `SessionStart` hook opens the project database. When the session ran before, the agent gets one line that tells it to call `ctx_resume` ([dispatch.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/core/hooks/dispatch.ts)).
 3. **PreToolUse checks.** Before a tool runs, the `PreToolUse` hook checks the call in a fixed order: the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over `OUTPUT_CAP` (16,384 B) and one-file shell dumps such as `cat` or `tail`. A Read with a line range runs as usual ([decide.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/core/policy/decide.ts)).
 4. **The exact call.** When a check matches, the hook stops the call and its reply names the exact `ctx_*` call to use, for example `ctx_execute` with `{"language":"shell","code":"<the command>","intent":"<what you need>"}`. For WebFetch the reply names `ctx_index`, then `ctx_search` ([read-deny.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/core/policy/read-deny.ts)).
@@ -545,7 +550,6 @@ Every number with its reason: [How it works](https://github.com/mksglu/context-m
 | `ctx_resume` | Returns the plugin's local state block (at most 2,048 B), or one full row by `seq` |
 | `ctx_stats` | Shows how much output stayed out of context |
 | `ctx_doctor` | Checks the install; each check prints PASS or a fix command |
-| `ctx_upgrade` | Installs, upgrades or uninstalls; replaces old contextmode entries |
 | `ctx_purge` | Deletes indexed data by session, source or project |
 
 Three more real calls, from the same live run of Context Mode 2.0.0-next.36 on 2026-11-03 ([calls.json](https://github.com/mksglu/context-mode/blob/v2.2.4/bench/evidence/terminal-calls-2026-11-03/calls.json)).
@@ -580,18 +584,17 @@ Three more real calls, from the same live run of Context Mode 2.0.0-next.36 on 2
 
 Full reference: [Tools](https://contextmode.ai/docs/engine/tools?utm_source=github&utm_medium=readme&utm_content=tools).
 
-Commands in the agent: `/ctx-stats` shows the `ctx_stats` result, `/ctx-doctor` runs `ctx_doctor` (send its report with a defect report), and `/ctx-upgrade` runs `ctx_upgrade`, then `ctx_doctor`.
+Commands in the agent: `/ctx-stats` shows the `ctx_stats` result and `/ctx-doctor` runs `ctx_doctor`.
 
 ## Security and privacy
 
 - The plugin keeps all its data on your machine, one database per project in `~/.context-mode`, and `ctx_purge` deletes it by session, source or project. Read the [Security guide](https://contextmode.ai/docs/engine/security?utm_source=github&utm_medium=readme&utm_content=security).
-- The plugin has zero telemetry: usage data, events and crash reports stay on your machine. It uses the network for four calls, each one started by you or your agent:
+- The plugin has zero telemetry: usage data, events and crash reports stay on your machine. It uses the network for the following calls, each one started by you or your agent:
 
 | Call | When | File |
 |---|---|---|
 | Fetch of a URL, for `ctx_index` | Your agent asks for a page. The fetch blocks private and link-local addresses, checks each address the host name points to, connects to the address it checked, and checks again at each redirect. | [fetch.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/core/sandbox/fetch.ts) |
-| One read of the npm dist-tags, with `git ls-remote` of the release tags as the fallback | You run `context-mode doctor`, to check for a new version | [doctor-env.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/core/ops/doctor-env.ts) |
-| `npm i -g context-mode`, or `gh issue create` | You run `context-mode upgrade`, or you press a key to send the debug report | [commands.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/cli/commands.ts) |
+| `gh issue create` | You explicitly choose to send the debug report | [commands.ts](https://github.com/mksglu/context-mode/blob/v2.2.4/src/cli/commands.ts) |
 | Your agent's own install command, npm or git | You install or update | Your agent |
 
 - The guard test D-PRIVACY-NET-1 in [tests/0008-enforcement.test.mjs](https://github.com/mksglu/context-mode/blob/v2.2.4/tests/0008-enforcement.test.mjs) scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns. It flags each new call site, so this table stays true.
